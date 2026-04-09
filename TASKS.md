@@ -1,13 +1,12 @@
 # Tasks
 
-## Current Phase: Step 2 — Research Modularized Interactor Pattern Shape
-Branch: `step-2/interactor-research` (not yet created)
+## Current Phase: Step 3 — Application Domain Choice
+Branch: `step-3/domain-choice` (not yet created)
 
 ### In Progress
 _(none yet)_
 
 ### Up Next
-- [ ] Research: Modularized Interactor pattern shape in Ruby (Step 2)
 - [ ] Research: Application domain choice (Step 3)
 - [ ] Build metrics tooling — CL counter, CAF from git, CMD via Prism (Step 4)
 - [ ] Implement first use case module (Step 5)
@@ -23,3 +22,13 @@ _(none yet)_
 - [x] Research: Baseline estimation approach for conventional patterns (Step 1)
 - [x] Research: Ruby coupling/cohesion tools — Flog not suitable, Prism-based CMD chosen (Step 1)
 - [x] Deliverable: Write `metrics/MEASUREMENT_PROTOCOL.md` (Step 1, branch: step-1/metrics-research)
+- [x] Reorganize: Move research docs from metrics/ to docs/ (Step 2, branch: step-2/interactor-research)
+- [x] Research: Survey existing Ruby interactor patterns (interactor gem, dry-transaction, Hanami) (Step 2)
+- [x] Research: Token-efficiency evaluation of each pattern on CL, CAF, CMD (Step 2)
+- [x] Research: Synthesize pattern — keyword args, simple Result, direct calls, DomainError (Step 2)
+- [x] Research: Cross-module dependency approach — direct calls over DI (Step 2)
+- [x] Research: Error handling strategy — DomainError for domain, exceptions for unexpected (Step 2)
+- [x] Deliverable: Write `docs/INTERACTOR_PATTERN_SPEC.md` (Step 2)
+- [x] Skeleton: Result::Success / Result::Failure (Step 2)
+- [x] Skeleton: DomainError base class (Step 2)
+- [x] Skeleton: BaseInteractor with .call, success/failure helpers (Step 2)

@@ -4,9 +4,9 @@
 A Ruby gem demonstrating that modularized interactor patterns are token-optimal for AI-assisted development — requiring fewer tokens to comprehend and modify, while maintaining high cohesion and low coupling.
 
 ## Current Status
-- **Phase**: Step 1 — Metrics Research (complete, pending merge)
-- **Branch**: `step-1/metrics-research`
-- **Next**: Step 2 — Research Modularized Interactor pattern shape in Ruby
+- **Phase**: Step 2 — Interactor Pattern Research (complete, pending merge)
+- **Branch**: `step-2/interactor-research`
+- **Next**: Step 3 — Application domain choice
 
 ## Key Metrics (Agent-Agnostic)
 - **CL (Context Load)**: Characters in context set an agent must read. Lower = better.
@@ -39,4 +39,5 @@ spec/                 # Tests mirror lib/ structure
 ## Key Files
 - `TASKS.md` — Current task status and work tracker
 - `docs/MEASUREMENT_PROTOCOL.md` — Metrics definitions and measurement process
+- `docs/INTERACTOR_PATTERN_SPEC.md` — Interactor pattern design and rationale
 - Memory files in `/Users/ming/.claude/projects/-Users-ming-agents-zone-projects-token-optimal-code-patterns/memory/`
