@@ -124,10 +124,32 @@ Each pattern is evaluated against the three project metrics:
 
 ## Synthesized Design
 
+### Module Naming Convention
+
+Use case module names are **verb-first** — they describe the action being performed, not the noun being acted upon.
+
+```ruby
+# Good — verb-first, reads as an imperative command
+PlaceOrder::Interactor.call(...)
+CheckCompatibility::Interactor.call(...)
+AdviseWaterChange::Interactor.call(...)
+LogReading::Interactor.call(...)
+
+# Bad — noun-based, describes a thing rather than an action
+OrderPlacer::Interactor.call(...)
+CompatibilityCheck::Interactor.call(...)
+WaterChangeAdvisor::Interactor.call(...)
+ReadingLogger::Interactor.call(...)
+```
+
+**Why verb-first**: An interactor IS an action. The module name answers "what does this do?" not "what is this?". When an agent reads `AdviseWaterChange::Interactor.call(tank_id: 1)`, the intent is immediately clear — no need to open the file. This directly reduces CL by making cross-module call sites self-documenting.
+
+**Folder names** follow the same convention in `snake_case`: `use_cases/place_order/`, `use_cases/check_compatibility/`, `use_cases/advise_water_change/`.
+
 ### Call Signature
 
 ```ruby
-UseCaseName::Interactor.call(param1:, param2:) # => Result::Success or Result::Failure
+PlaceOrder::Interactor.call(items:, customer_id:) # => Result::Success or Result::Failure
 ```
 
 - **Class method `.call`**: Single entry point. No need to instantiate manually.
@@ -520,16 +542,18 @@ require_relative "token_optimal_code_patterns/shared/base_interactor"
 
 The following scenarios are not yet covered by this spec. They will be addressed as they become relevant during implementation.
 
-### High Priority (likely needed in early use cases)
+### Resolved — Local Implementation Decisions
+
+The following were originally listed as high-priority gaps. On review, all three follow naturally from the existing pattern conventions and are best decided locally by implementers rather than prescribed at the pattern level.
 
 **1. Cross-cutting concerns (logging, instrumentation, tracing)**
-Every interactor call should be logged/traced (duration, inputs, success/failure). BaseInteractor has no before/after/around hooks. Options to explore: template method pattern in BaseInteractor, or a decorator/middleware wrapper.
+`.call` is already a template method — implementers override it or wrap it to add timing, logging, or tracing. No pattern-level hook DSL needed.
 
 **2. Database transactions wrapping interactor logic**
-Non-trivial write use cases need atomic operations (e.g., save order + create line items). Who owns the `DB.transaction {}` block — the interactor, the operation, or a shared concern? Needs a convention for transaction boundaries.
+Operations (`internals/*_operation.rb`) own complex writes by definition. Wrapping in `DB.transaction { ... }` is the obvious local choice within the operation. The interactor orchestrates; it does not manage transaction boundaries.
 
 **3. Validation requiring database lookups**
-Validations like "email must be unique" cross the boundary between business rules and the data layer. Where does this logic live — in the interactor's `#call`, in a dedicated validator class in `internals/`, or in the repository? Needs a convention for validation placement.
+Pure validations (format, presence) go inline in `#call`. DB-dependent validations (uniqueness, existence) can live in a dedicated `internals/*_validator.rb` or inline — implementers choose based on complexity. The `internals/` convention already provides the home for extracted validators.
 
 ### Medium Priority (needed as the application grows)
 
