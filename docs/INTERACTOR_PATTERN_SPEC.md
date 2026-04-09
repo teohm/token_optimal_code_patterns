@@ -350,3 +350,5 @@ require_relative "token_optimal_code_patterns/shared/result"
 require_relative "token_optimal_code_patterns/shared/domain_error"
 require_relative "token_optimal_code_patterns/shared/base_interactor"
 ```
+
+**Future migration**: If the number of use cases and files grows significantly (e.g., 30+ files where maintaining require lists becomes tedious), we will switch to Zeitwerk autoloading. Zeitwerk is widely adopted by modern Ruby gems with large file counts (dry-rb, Grape, Hanami) and enforces the same file-naming conventions we already follow. The migration is straightforward — replace the require list with a 3-line Zeitwerk setup and add `zeitwerk` as a runtime dependency.
