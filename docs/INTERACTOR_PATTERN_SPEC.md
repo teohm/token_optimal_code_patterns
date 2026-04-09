@@ -1,0 +1,300 @@
+# Interactor Pattern Specification
+
+## Overview
+
+This document defines the modularized interactor pattern used in this project. It surveys existing Ruby approaches, evaluates them against token-efficiency metrics (CL, CAF, CMD), and specifies the synthesized design that optimizes for AI-assisted development.
+
+---
+
+## Survey of Existing Patterns
+
+### 1. collectiveidea/interactor gem
+
+The most popular Ruby interactor library. Each interactor is a class with a `call` class method. Input and output flow through a mutable `context` hash.
+
+```ruby
+class PlaceOrder
+  include Interactor
+
+  def call
+    order = Order.create(context.params)    # context keys discovered by reading body
+    context.order = order
+    context.fail!(message: "Invalid") unless order.valid?
+  end
+end
+
+PlaceOrder.call(params: { item: "widget" })  # context is a hash — keys are implicit
+```
+
+**Characteristics:**
+- Mutable shared context hash (keys are implicit, discovered only by reading implementation)
+- `context.fail!` raises an exception internally for flow control
+- Organizers compose multiple interactors, sharing the same context
+- No type safety on inputs or outputs
+
+### 2. dry-transaction / dry-monads
+
+A railway-oriented approach using monadic Result types (`Success`/`Failure`). Steps are declared via DSL.
+
+```ruby
+class PlaceOrder
+  include Dry::Transaction
+
+  step :validate
+  step :persist
+
+  private
+
+  def validate(input)
+    if input[:quantity] > 0
+      Success(input)
+    else
+      Failure(:invalid_quantity)
+    end
+  end
+
+  def persist(input)
+    Success(Order.create(input))
+  end
+end
+```
+
+**Characteristics:**
+- Railway-oriented: each step returns `Success` or `Failure`, short-circuits on failure
+- Depends on dry-monads, dry-auto_inject, dry-container ecosystem
+- Rich monadic API (`bind`, `fmap`, `or`, `value_or`)
+- Step DSL requires understanding the framework's wiring
+
+### 3. Hanami 2 Slices
+
+Hanami 2 uses "slices" as bounded contexts. Each slice has its own dependency container, auto-registration, and isolated namespace.
+
+```ruby
+# slices/ordering/actions/place_order.rb
+module Ordering
+  module Actions
+    class PlaceOrder < Ordering::Action
+      include Deps["repositories.order_repo"]
+
+      def handle(request, response)
+        order = order_repo.create(request.params[:order])
+        response.body = order.to_json
+      end
+    end
+  end
+end
+```
+
+**Characteristics:**
+- Slice = bounded context with isolated container
+- Dependency injection via `Deps[]` mixin (dry-system)
+- Auto-registration scans directories for classes
+- Framework provides routing, actions, views, persistence layers
+- Significant framework surface area
+
+---
+
+## Token-Efficiency Evaluation
+
+### Evaluation Criteria
+
+Each pattern is evaluated against the three project metrics:
+- **CL (Context Load)**: How many characters must an agent read to understand and modify one use case?
+- **CAF (Change Amplification Factor)**: How many files must change for a single logical modification?
+- **CMD (Cross-Module Dependencies)**: How many cross-module constant references exist?
+
+### Comparison Matrix
+
+| Pattern | CL Impact | CAF Impact | CMD Impact |
+|---------|-----------|------------|------------|
+| **interactor gem** | Medium-High: must read implementation body to discover context keys; organizer chains require reading all participating interactors | Medium: context hash changes can ripple to all interactors in an organizer chain | Low-Medium: explicit constant references, but shared context creates implicit coupling |
+| **dry-transaction** | High: must understand dry-monads API (~500 LOC), step DSL wiring, and container registration in addition to business logic | Low-Medium: steps are self-contained | Low: explicit step boundaries, but framework internals add hidden coupling |
+| **Hanami 2 slices** | High: must understand slice container, auto-registration, Deps[] injection, and framework base classes (~thousands of LOC across dry-system ecosystem) | Medium: framework conventions may require changes to routes, actions, views for one feature | Low: slices enforce isolation, but Deps[] references create implicit cross-slice coupling |
+| **Our synthesis** | **Low**: keyword args are self-documenting in signature; Result is ~35 LOC with zero deps; entire shared infrastructure is ~80 LOC | **Low**: changes stay within use case folder (1-3 files) | **Low**: direct constant references are visible, measurable by Prism AST |
+
+### Key Findings
+
+1. **Context hash vs. keyword arguments**: The interactor gem's context hash requires reading the entire method body to discover expected inputs. Keyword arguments make the contract visible in the method signature — an agent reads `def initialize(quantity:, customer_id:)` and immediately knows the inputs. This is a direct CL reduction.
+
+2. **Framework dependency surface**: dry-transaction and Hanami add thousands of lines of framework code to the agent's potential context. Even if the agent doesn't read all framework source, it must understand framework concepts (monads, auto-injection, containers) to reason about the code. Our approach uses zero external dependencies — the entire shared infrastructure fits in ~80 lines.
+
+3. **Implicit vs. explicit coupling**: DI containers (`Deps[]`) and context hashes create coupling that is invisible to static analysis. Direct class method calls (`UseCaseB::Interactor.call(...)`) produce constant references that Prism AST can detect — making CMD an honest metric.
+
+---
+
+## Synthesized Design
+
+### Call Signature
+
+```ruby
+UseCaseName::Interactor.call(param1:, param2:) # => Result::Success or Result::Failure
+```
+
+- **Class method `.call`**: Single entry point. No need to instantiate manually.
+- **Keyword arguments**: Self-documenting. The signature IS the input contract.
+- **Returns `Result`**: Explicit success/failure. No exceptions for flow control.
+
+### Result Object
+
+```ruby
+Result::Success.new(value: order)     # success? => true,  failure? => false, value => order
+Result::Failure.new(error: domain_err) # success? => false, failure? => true,  error => domain_err
+```
+
+- Immutable (frozen after initialization)
+- `value` is untyped — interactors decide what to return
+- `error` must be a `DomainError` instance (enforced by `BaseInteractor#failure`)
+
+**Why our own Result over dry-monads**: Our Result is ~35 lines, fully self-contained, zero dependencies. dry-monads is ~500+ LOC with a rich API (`bind`, `fmap`, `or`, `value_or`) that an agent must understand. For our use case, the simple two-class Result provides everything needed at a fraction of the CL cost.
+
+### Why Class Inheritance Over Mixins
+
+`class PlaceOrder::Interactor < Shared::BaseInteractor` is immediately discoverable — an agent sees the parent class and knows where to look for the contract. A mixin like `include Interactable` hides the contract behind module inclusion chains that must be traced.
+
+---
+
+## File Layout Convention
+
+### Use Case Module
+
+```
+lib/token_optimal_code_patterns/use_cases/<name>/
+  interactor.rb          # Public entry point — the ONLY file other modules call
+  errors.rb              # Domain error classes for this use case
+```
+
+Each use case is a self-contained folder. The `interactor.rb` is the sole public interface — other modules never reach into a use case's internal files.
+
+### Shared Infrastructure
+
+```
+lib/token_optimal_code_patterns/shared/
+  result.rb              # Result::Success / Result::Failure
+  base_interactor.rb     # BaseInteractor with .call, success/failure helpers
+  domain_error.rb        # Base class for all domain errors
+```
+
+Shared infrastructure is minimal (~80 lines total) and rarely changes after initial setup.
+
+---
+
+## Cross-Module Dependency Approach
+
+**Decision**: Direct class method calls.
+
+When a use case needs another use case, it calls the interactor directly:
+
+```ruby
+# Inside PlaceOrder::Interactor#call
+result = ChargePayment::Interactor.call(amount: total, customer_id: @customer_id)
+return result if result.failure?
+```
+
+### Trade-off Analysis
+
+| Criterion | Direct Call | DI with Defaults |
+|-----------|-----------|-----------------|
+| **CL** | Lower — dependency visible at call site, no indirection | Higher — must read constructor to discover `@charge_payment` type, then trace |
+| **CAF** | Same — if callee signature changes, caller updates (1 file) | Same |
+| **CMD** | Honest — `ChargePayment::Interactor` constant reference visible to Prism AST | Same if default present; hidden if no default (coupling moves to caller's caller) |
+| **Code size** | Fewer lines (~2-3 less per dependency) | More constructor boilerplate |
+| **Testing** | `allow(ChargePayment::Interactor).to receive(:call)` | `Interactor.call(..., charge_payment: mock)` |
+
+**Why direct calls win**: The dependency is self-documenting right at the call site. An agent reading the method body sees exactly what external modules are called and with what arguments. No indirection, no tracing through instance variables. CMD measurement via Prism AST is honest — coupling is visible, not hidden behind injection.
+
+---
+
+## Error Handling Strategy
+
+### Two Error Categories
+
+| Category | Mechanism | When |
+|----------|-----------|------|
+| **Unexpected errors** | Standard Ruby exceptions (`raise`/`rescue`) | Runtime failures, bugs, infrastructure issues (e.g., network timeout, nil reference) |
+| **Domain errors** | Returned in `Result::Failure` | Known business rule violations (e.g., invalid quantity, insufficient funds) |
+
+### Domain Error Design
+
+```ruby
+# shared/domain_error.rb
+class Shared::DomainError
+  attr_reader :message, :details
+  # message: human-readable error description
+  # details: optional hash for structured context (e.g., field-level validation errors)
+end
+
+# use_cases/place_order/errors.rb
+module PlaceOrder
+  class InvalidQuantity < Shared::DomainError; end
+  class OutOfStock < Shared::DomainError; end
+end
+```
+
+**Key rules:**
+- `BaseInteractor#failure(error:)` enforces that `error` is a `DomainError` instance (raises `ArgumentError` otherwise)
+- Each use case defines its own error subclasses in `errors.rb`
+- Errors carry `message` (required) and `details` (optional hash)
+- Cross-module callers can pattern-match on error class for specific handling
+
+### Cross-Module Error Handling
+
+```ruby
+result = ChargePayment::Interactor.call(amount: total)
+return result if result.failure?  # propagate failure as-is
+
+# Or handle specific error types:
+if result.failure? && result.error.is_a?(ChargePayment::InsufficientFunds)
+  # specific handling
+end
+```
+
+---
+
+## Public API Specification
+
+### BaseInteractor
+
+| Method | Type | Description |
+|--------|------|-------------|
+| `.call(**kwargs)` | Class method | Instantiates with kwargs, calls `#call`, returns Result |
+| `#call` | Instance method | Subclasses override. Must return Result. Raises `NotImplementedError` by default. |
+| `#success(value:)` | Instance method (protected) | Returns `Result::Success.new(value: value)` |
+| `#failure(error:)` | Instance method (protected) | Returns `Result::Failure.new(error: error)`. Raises `ArgumentError` if error is not a `DomainError`. |
+
+### Result::Success
+
+| Method | Returns | Description |
+|--------|---------|-------------|
+| `#success?` | `true` | Always true for Success |
+| `#failure?` | `false` | Always false for Success |
+| `#value` | Object | The success payload (untyped) |
+
+### Result::Failure
+
+| Method | Returns | Description |
+|--------|---------|-------------|
+| `#success?` | `false` | Always false for Failure |
+| `#failure?` | `true` | Always true for Failure |
+| `#error` | DomainError | The domain error object |
+
+### DomainError
+
+| Method | Returns | Description |
+|--------|---------|-------------|
+| `#message` | String | Human-readable error description |
+| `#details` | Hash or nil | Optional structured context (e.g., `{ quantity: "must be positive" }`) |
+
+---
+
+## Loading Strategy
+
+**Manual `require_relative`** — no autoloader (Zeitwerk or otherwise).
+
+Explicit requires serve as documentation: the require graph at the top of each file tells an agent exactly what dependencies exist. Zero external dependencies, zero magic.
+
+```ruby
+# lib/token_optimal_code_patterns.rb
+require_relative "token_optimal_code_patterns/shared/result"
+require_relative "token_optimal_code_patterns/shared/domain_error"
+require_relative "token_optimal_code_patterns/shared/base_interactor"
+```
