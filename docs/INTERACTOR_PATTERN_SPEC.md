@@ -161,9 +161,61 @@ Result::Failure.new(error: domain_err) # success? => false, failure? => true,  e
 lib/token_optimal_code_patterns/use_cases/<name>/
   interactor.rb          # Public entry point — the ONLY file other modules call
   errors.rb              # Domain error classes for this use case
+  internals/
+    <poro>.rb            # Internal plain Ruby classes (domain objects, validators, etc.)
 ```
 
 Each use case is a self-contained folder. The `interactor.rb` is the sole public interface — other modules never reach into a use case's internal files.
+
+### Internal Classes Convention
+
+Use cases often need supporting classes — domain objects, validators, mappers, query builders, etc. These are plain old Ruby objects (POROs) with no shared base class, organized under an `internals/` subdirectory.
+
+**Rules:**
+- Internal classes live in `internals/` and are namespaced under `<UseCaseName>::Internals`
+- They must only be referenced within their own use case module — never by other modules
+- No base class required — they are plain Ruby classes/structs
+- Enforcement is by convention; the CMD metric (Prism AST) will detect violations
+
+**Example:**
+
+```ruby
+# use_cases/place_order/internals/order.rb
+module PlaceOrder
+  module Internals
+    class Order
+      attr_reader :items, :total
+
+      def initialize(items:)
+        @items = items
+        @total = items.sum(&:price)
+      end
+    end
+  end
+end
+```
+
+```ruby
+# use_cases/place_order/interactor.rb
+module PlaceOrder
+  class Interactor < Shared::BaseInteractor
+    def initialize(items:, customer_id:)
+      @items = items
+      @customer_id = customer_id
+    end
+
+    def call
+      order = Internals::Order.new(items: @items)
+      # ...
+      success(value: order)
+    end
+  end
+end
+```
+
+**Why `internals/` subdirectory over flat files**: The folder name is self-documenting — any agent (or developer) scanning the use case folder immediately sees the public surface (`interactor.rb`, `errors.rb`) separated from private implementation details (`internals/`). This visual separation reduces cognitive load without adding namespace complexity.
+
+**Why `Internals` sub-module**: Mirrors the folder structure exactly. References like `Internals::Order` within the interactor make it explicit that this class is module-private. If an agent sees `PlaceOrder::Internals::Order` referenced from another module, the `Internals` namespace signals a convention violation — even before CMD measurement flags it.
 
 ### Shared Infrastructure
 
