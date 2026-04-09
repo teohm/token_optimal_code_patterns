@@ -177,3 +177,43 @@ Estimate by sketching the conventional file structure for the same feature and c
 | CMD | Prism AST parser | Custom ~200-line Ruby script using `Prism.parse` + `ConstantReadNode` visitor |
 
 All tooling lives in the `metrics/` directory and will be implemented in Step 4.
+
+### CMD Implementation Notes (Prism API Spike)
+
+Validated on Ruby 3.4.7 with Prism. The approach works as follows:
+
+**Key AST nodes:**
+- `Billing::ChargeCustomer` parses as a **`ConstantPathNode`** with `parent: ConstantReadNode(:Billing)` and `name: :ChargeCustomer`
+- Deeply nested paths like `Notifications::SendEmail::Interactor` also resolve correctly — walk up `ConstantPathNode.parent` chain until reaching a `ConstantReadNode` to get the top-level module name
+
+**Working visitor pattern:**
+
+```ruby
+require "prism"
+
+class DependencyCollector < Prism::Visitor
+  attr_reader :dependencies
+
+  def initialize
+    @dependencies = []
+  end
+
+  def visit_constant_path_node(node)
+    root = node
+    root = root.parent while root.parent.is_a?(Prism::ConstantPathNode)
+
+    if root.parent.is_a?(Prism::ConstantReadNode)
+      @dependencies << root.parent.name
+    end
+
+    super # continue visiting children
+  end
+end
+
+tree = Prism.parse(source_code)
+collector = DependencyCollector.new
+tree.value.accept(collector)
+collector.dependencies.uniq  # => [:Billing, :Shared, :Notifications]
+```
+
+**To compute CMD for a module**: parse all `.rb` files in the module folder, collect cross-module constant references, filter out references to the module's own namespace, count unique external modules referenced. Zero external dependencies — Prism is built into Ruby 3.3+.
