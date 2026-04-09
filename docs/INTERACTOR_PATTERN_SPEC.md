@@ -163,6 +163,9 @@ lib/token_optimal_code_patterns/use_cases/<name>/
   errors.rb              # Domain error classes for this use case
   internals/
     <poro>.rb            # Internal plain Ruby classes (domain objects, validators, etc.)
+    <entity>_query.rb    # Use-case-specific reads (see Data Layer Convention)
+    <entity>_operation.rb # Use-case-specific complex writes (see Data Layer Convention)
+    <service>_gateway.rb # External API wrapper (see External Service Convention)
 ```
 
 Each use case is a self-contained folder. The `interactor.rb` is the sole public interface — other modules never reach into a use case's internal files.
@@ -224,9 +227,11 @@ lib/token_optimal_code_patterns/shared/
   result.rb              # Result::Success / Result::Failure
   base_interactor.rb     # BaseInteractor with .call, success/failure helpers
   domain_error.rb        # Base class for all domain errors
+  repositories/          # Base repos per entity (common CRUD)
+  gateways/              # API clients (connection/auth config)
 ```
 
-Shared infrastructure is minimal (~80 lines total) and rarely changes after initial setup.
+Shared infrastructure is minimal and rarely changes after initial setup. Repositories and gateways are added as entities and external services are introduced.
 
 ---
 
@@ -335,6 +340,162 @@ end
 |--------|---------|-------------|
 | `#message` | String | Human-readable error description |
 | `#details` | Hash or nil | Optional structured context (e.g., `{ quantity: "must be positive" }`) |
+
+---
+
+## Data Layer Convention
+
+Database access follows a CQRS-aligned three-tier naming convention that separates shared generic operations from use-case-specific reads and writes.
+
+### Three-Tier Naming
+
+| Filename | Purpose | Location | Read/Write |
+|----------|---------|----------|------------|
+| `shared/repositories/*_repository.rb` | Generic single-entity CRUD (save, find, delete) | Shared | Both (simple) |
+| `internals/*_query.rb` | Use-case-specific reads (filtered searches, aggregations, joins) | Internal | Read |
+| `internals/*_operation.rb` | Use-case-specific complex writes (multi-table, batch updates) | Internal | Write |
+
+### Shared Repository (Generic CRUD)
+
+Created when an entity first appears in the system. Provides common single-entity operations that are structurally identical across use cases.
+
+```ruby
+# shared/repositories/order_repository.rb
+module Shared
+  module Repositories
+    class OrderRepository
+      def save(order) = # insert or update single record
+      def find(id) = # lookup by primary key
+      def delete(id) = # remove single record
+    end
+  end
+end
+```
+
+**Rules:**
+- Only single-entity CRUD methods with trivial signatures belong here
+- Never add use-case-specific queries or complex writes to shared repos
+- Use cases that only need CRUD reference the shared repo directly (no subclass needed)
+- Schema changes (column renames, migrations) are fixed in one place
+
+### Internal Query (Use-Case-Specific Reads)
+
+Custom read operations that are specific to one use case's needs. These could target read replicas in a production system with read-write segregation.
+
+```ruby
+# use_cases/list_orders/internals/order_query.rb
+module ListOrders
+  module Internals
+    class OrderQuery
+      def search(query:, status:, page:) = # filtered, paginated search
+      def recent(limit:) = # latest N orders
+      def revenue_by_month(year:) = # aggregation query
+    end
+  end
+end
+```
+
+### Internal Operation (Use-Case-Specific Complex Writes)
+
+Complex write operations that go beyond simple single-record CRUD — multi-table updates, batch processing, transactional writes spanning multiple entities.
+
+```ruby
+# use_cases/fulfill_order/internals/fulfillment_operation.rb
+module FulfillOrder
+  module Internals
+    class FulfillmentOperation
+      def call(order_id:, shipment:)
+        # Multi-table: update order status + create shipment record + update inventory
+      end
+    end
+  end
+end
+```
+
+### Why This Split?
+
+The naming convention is self-documenting and prevents a common anti-pattern: shared repositories that grow into god objects accumulating every query and write operation from every use case.
+
+- See `*_repository.rb` in `shared/`? → Generic CRUD only. Do not add custom queries here.
+- See `*_query.rb` in `internals/`? → Use-case-specific read. Belongs to this module only.
+- See `*_operation.rb` in `internals/`? → Use-case-specific complex write. Belongs to this module only.
+
+This convention is CQRS-aligned: reads (queries) and complex writes (operations) are explicitly separated by naming, which naturally supports read-write segregation at the infrastructure level if needed.
+
+### Inheritance for Shared Repos
+
+When a use case needs specialized queries in addition to common CRUD, its internal repo inherits from the shared base:
+
+```ruby
+# use_cases/list_orders/internals/order_query.rb
+module ListOrders
+  module Internals
+    class OrderQuery < Shared::Repositories::OrderRepository
+      # Inherits save, find, delete
+      def search(query:, status:, page:) = # use-case-specific read
+    end
+  end
+end
+```
+
+---
+
+## External Service Convention
+
+External API access separates shared configuration from use-case-specific operations using composition (not inheritance).
+
+### Shared API Client (Configuration Layer)
+
+Handles connection, authentication, HTTP configuration, retries, and error mapping. This is truly shared — every call to the same external service needs the same auth and base URL.
+
+```ruby
+# shared/gateways/payment_client.rb
+module Shared
+  module Gateways
+    class PaymentClient
+      def initialize(api_key: ENV["PAYMENT_API_KEY"])
+        @api_key = api_key
+        @base_url = "https://api.payment.example.com"
+      end
+
+      def post(path, body:) = # authenticated POST with retries, error mapping
+      def get(path, params: {}) = # authenticated GET
+    end
+  end
+end
+```
+
+### Internal Gateway (Operation Layer)
+
+Each use case wraps the specific API operation it needs, using the shared client. No inheritance — gateways compose with the client.
+
+```ruby
+# use_cases/place_order/internals/payment_gateway.rb
+module PlaceOrder
+  module Internals
+    class PaymentGateway
+      def initialize(client: Shared::Gateways::PaymentClient.new)
+        @client = client
+      end
+
+      def charge(amount:, customer_id:)
+        @client.post("/charges", body: { amount: amount, customer_id: customer_id })
+      end
+    end
+  end
+end
+```
+
+### Why Composition Over Inheritance?
+
+Repositories and gateways have different sharing patterns:
+
+| | What's shared | What's use-case-specific | Pattern |
+|---|---|---|---|
+| **Repository** | Operations (save, find, delete) | Specialized queries, complex writes | **Inheritance** |
+| **Gateway** | Configuration (auth, base URL, retries) | API operations (endpoints, payloads) | **Composition** |
+
+Repos share the operations themselves (save is identical across use cases). Gateways share the configuration layer (auth setup) but call entirely different endpoints — inheriting from a client that does `POST /charges` makes no sense when your use case needs `POST /refunds`.
 
 ---
 

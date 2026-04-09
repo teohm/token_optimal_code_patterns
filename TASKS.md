@@ -32,3 +32,7 @@ _(none yet)_
 - [x] Skeleton: Result::Success / Result::Failure (Step 2)
 - [x] Skeleton: DomainError base class (Step 2)
 - [x] Skeleton: BaseInteractor with .call, success/failure helpers (Step 2)
+- [x] Research: Internal classes convention — internals/ subdirectory with Internals namespace (Step 2)
+- [x] Research: Data layer convention — CQRS-aligned three-tier naming: shared repos, internal queries, internal operations (Step 2)
+- [x] Research: External service convention — shared API clients (composition), internal gateways (Step 2)
+- [x] Research: Loading strategy — require_relative now, Zeitwerk when file count grows (Step 2)
