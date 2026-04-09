@@ -513,3 +513,45 @@ require_relative "token_optimal_code_patterns/shared/base_interactor"
 ```
 
 **Future migration**: If the number of use cases and files grows significantly (e.g., 30+ files where maintaining require lists becomes tedious), we will switch to Zeitwerk autoloading. Zeitwerk is widely adopted by modern Ruby gems with large file counts (dry-rb, Grape, Hanami) and enforces the same file-naming conventions we already follow. The migration is straightforward — replace the require list with a 3-line Zeitwerk setup and add `zeitwerk` as a runtime dependency.
+
+---
+
+## Known Gaps — Future Considerations
+
+The following scenarios are not yet covered by this spec. They will be addressed as they become relevant during implementation.
+
+### High Priority (likely needed in early use cases)
+
+**1. Cross-cutting concerns (logging, instrumentation, tracing)**
+Every interactor call should be logged/traced (duration, inputs, success/failure). BaseInteractor has no before/after/around hooks. Options to explore: template method pattern in BaseInteractor, or a decorator/middleware wrapper.
+
+**2. Database transactions wrapping interactor logic**
+Non-trivial write use cases need atomic operations (e.g., save order + create line items). Who owns the `DB.transaction {}` block — the interactor, the operation, or a shared concern? Needs a convention for transaction boundaries.
+
+**3. Validation requiring database lookups**
+Validations like "email must be unique" cross the boundary between business rules and the data layer. Where does this logic live — in the interactor's `#call`, in a dedicated validator class in `internals/`, or in the repository? Needs a convention for validation placement.
+
+### Medium Priority (needed as the application grows)
+
+**4. Saga / compensation for cross-module failures**
+When UseCaseA calls UseCaseB (which succeeds) and then a later step fails, the successful cross-module call may need to be rolled back (e.g., refund a charge). The spec covers early-return on failure but not compensating previously successful calls.
+
+**5. Async / background job enqueuing**
+Use cases that trigger background work (e.g., send confirmation email after order). Where does the job class live? Is async work its own use case module, or an internal detail? How does the interactor enqueue work?
+
+**6. Event publishing / fan-out**
+When one use case's success triggers multiple reactions across different modules (analytics, notifications, warehouse). Direct calls create tight coupling for fan-out scenarios. May need a lightweight pub/sub or event bus convention.
+
+**7. Interactor composition / multi-step orchestration**
+Complex use cases with 5+ sequential steps (validate → reserve → charge → create → notify). A single `#call` method becomes unwieldy. May need an organizer/pipeline pattern for step sequencing with early-exit on failure.
+
+### Low Priority (can be handled with existing patterns)
+
+**8. Pagination and metadata in Result**
+Paginated results need records + metadata (total count, page, has_next?). Current Result's untyped `value` can hold a hash or struct, but the convention for pagination response shape is undocumented.
+
+**9. File / blob storage access**
+Uploading files or generating documents (S3, GCS). Not a traditional database or API. Likely fits the gateway pattern (shared client for storage config, internal gateway for specific operations) but is not explicitly documented.
+
+**10. Feature flags / runtime configuration**
+Use cases that behave differently based on feature flags or A/B tests. How to access flags — shared service, keyword arg, or environment? Cross-cuts multiple use cases without being a database or API concern.
