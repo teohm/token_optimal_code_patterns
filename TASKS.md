@@ -7,6 +7,9 @@ Branch: `step-3/domain-choice` (not yet created)
 _(none yet)_
 
 ### Up Next
+- [ ] Revisit: Cross-cutting concerns — logging/instrumentation hooks for BaseInteractor (Step 2.5)
+- [ ] Revisit: Database transaction boundaries — who owns the transaction block (Step 2.5)
+- [ ] Revisit: Validation with DB lookups — convention for where validation logic lives (Step 2.5)
 - [ ] Research: Application domain choice (Step 3)
 - [ ] Build metrics tooling — CL counter, CAF from git, CMD via Prism (Step 4)
 - [ ] Implement first use case module (Step 5)
