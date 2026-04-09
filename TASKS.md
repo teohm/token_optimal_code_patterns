@@ -1,16 +1,12 @@
 # Tasks
 
-## Current Phase: Step 3 — Application Domain Choice
-Branch: `step-3/domain-choice` (not yet created)
+## Current Phase: Step 4 — Metrics Tooling
+Branch: `step-4/metrics-tooling` (not yet created)
 
 ### In Progress
 _(none yet)_
 
 ### Up Next
-- [ ] Revisit: Cross-cutting concerns — logging/instrumentation hooks for BaseInteractor (Step 2.5)
-- [ ] Revisit: Database transaction boundaries — who owns the transaction block (Step 2.5)
-- [ ] Revisit: Validation with DB lookups — convention for where validation logic lives (Step 2.5)
-- [ ] Research: Application domain choice (Step 3)
 - [ ] Build metrics tooling — CL counter, CAF from git, CMD via Prism (Step 4)
 - [ ] Implement first use case module (Step 5)
 
@@ -39,3 +35,9 @@ _(none yet)_
 - [x] Research: Data layer convention — CQRS-aligned three-tier naming: shared repos, internal queries, internal operations (Step 2)
 - [x] Research: External service convention — shared API clients (composition), internal gateways (Step 2)
 - [x] Research: Loading strategy — require_relative now, Zeitwerk when file count grows (Step 2)
+- [x] Revisit: Cross-cutting concerns — resolved as local decision, .call is the natural hook (Step 2.5)
+- [x] Revisit: Database transaction boundaries — resolved as local decision, operations own transactions (Step 2.5)
+- [x] Revisit: Validation with DB lookups — resolved as local decision, inline or internals/ validator (Step 2.5)
+- [x] Research: Interactor module naming convention — verb-first (Step 2, added to INTERACTOR_PATTERN_SPEC.md)
+- [x] Research: Application domain choice — QuoteKeeper CLI book quote extractor (Step 3)
+- [x] Deliverable: Write `docs/DOMAIN_DESIGN.md` — QuoteKeeper, 6 use cases, AI gateway, SQLite cache (Step 3)
