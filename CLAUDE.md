@@ -4,9 +4,10 @@
 A Ruby gem demonstrating that modularized interactor patterns are token-optimal for AI-assisted development — requiring fewer tokens to comprehend and modify, while maintaining high cohesion and low coupling.
 
 ## Current Status
-- **Phase**: Step 5 — First use case implementation (up next)
+- **Phase**: Step 6 — Remaining use cases (up next)
 - **Domain**: QuoteKeeper CLI — book quote extractor with AI gateway + SQLite cache
 - **Metrics tooling**: Complete and automated via post-merge hook
+- **UC1 FetchQuotes**: Complete (step-5a infra + step-5b use case)
 
 ## Key Metrics
 - **Input Tokens**: Primary metric — actual tokens consumed from Claude Code session data. Lower = better.
@@ -31,7 +32,40 @@ metrics/              # Measurement tooling and logs (not part of gem)
 spec/                 # Tests mirror lib/ structure
 ```
 
-## Conventions
+## Project Process
+
+### End-of-Session Retrospective
+
+After each use case implementation (or major step), Claude leads a retrospective before the session ends. The purpose is to distill lessons learned while context is still fresh — preventing knowledge loss when the session is cleared.
+
+**When to run**: After every feature branch is merged to `main`. Do not skip even if the implementation went smoothly — smooth sessions have lessons too.
+
+**Format** (Claude leads, user responds):
+1. **What went well** — patterns confirmed, decisions validated, implementation that was smooth
+2. **What went wrong** — boundary violations, test failures, incorrect assumptions, anything that required backtracking
+3. **What to improve** — process gaps, missing conventions, refactoring opportunities spotted
+4. **Lessons to capture** — anything non-obvious that a future team member (or Claude in a new session) would benefit from knowing
+
+**Output — always update before closing the session**:
+- `CLAUDE.md` — if a process or convention changed
+- `docs/INTERACTOR_PATTERN_SPEC.md` — if a pattern boundary was clarified or violated
+- Memory files — decisions, feedback, project state that should persist
+- `TASKS.md` — any refactoring opportunities to absorb into the next branch
+
+The retrospective is not optional. It is how this project compounds knowledge over time.
+
+### Continuous Refactoring
+Small refactoring opportunities discovered during implementation belong in that branch — not deferred to a dedicated cleanup session. When planning a feature branch, explicitly look for refactoring tasks to absorb (extract shared helpers, improve naming, simplify test setup). This spreads the cost of improvement across all branches rather than letting it accumulate.
+
+### Proactive Planning Checklist
+When planning any new feature branch, explicitly address:
+- **External dependencies**: Does this use case call an external service (AI, HTTP)? How will tests mock it?
+- **Cross-module calls**: Which other use cases does this call? Are those the public Interactors only?
+- **Cost implications**: Does the implementation incur real API costs? Default to free/local alternatives (Ollama over Anthropic).
+- **Scope boundaries**: Is there a CLI layer, presentation concern, or delivery mechanism involved? If so, is it in scope?
+- **Refactoring opportunities**: What shared patterns or boilerplate have accumulated that this branch can clean up?
+
+### Conventions
 - Ruby 3.4.7 (via asdf, see .tool-versions)
 - frozen_string_literal: true on all Ruby files
 - RSpec for testing

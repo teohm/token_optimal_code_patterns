@@ -519,6 +519,31 @@ Repositories and gateways have different sharing patterns:
 
 Repos share the operations themselves (save is identical across use cases). Gateways share the configuration layer (auth setup) but call entirely different endpoints — inheriting from a client that does `POST /charges` makes no sense when your use case needs `POST /refunds`.
 
+### Gateway Responsibility Boundary
+
+**Gateways handle transport. Interactors handle domain validation.**
+
+An internal gateway returns `nil` only when the external service itself failed (network error, HTTP 4xx/5xx, unparseable response). It passes through the parsed response as-is — even if the response content is empty or incomplete.
+
+The interactor is responsible for validating the response's domain meaning:
+
+```ruby
+# Internal gateway — transport concern only
+def fetch(title:, count:)
+  response = @client.complete(prompt: build_prompt(title:, count:))
+  return nil unless response  # nil = transport failure
+
+  response  # pass through even if quotes: [] — not the gateway's concern
+end
+
+# Interactor — domain validation
+ai_response = Internals::QuoteFetchGateway.new.fetch(title: @title, count: @count)
+return failure(error: AIServiceUnavailable.new("...")) unless ai_response       # transport failure
+return failure(error: BookNotRecognized.new("...")) unless ai_response["quotes"]&.any?  # domain failure
+```
+
+**Why this boundary matters**: Conflating transport failure with domain validation forces the gateway to make business decisions (what counts as a valid response?) that belong to the interactor. It also prevents the interactor from distinguishing *why* the response was rejected — which is needed to return the correct domain error to the caller.
+
 ---
 
 ## Loading Strategy

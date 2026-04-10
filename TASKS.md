@@ -1,12 +1,19 @@
 # Tasks
 
-## Current Phase: Step 5 — First Use Case Implementation
+## Current Phase: Step 6 — Remaining Use Cases
 Branch: TBD
 
 ### Up Next
-- [ ] Implement first use case module (Step 5)
+- [ ] UC2: ListBooks — filtered book list with quote count aggregation (Step 6, branch: step-6b/list-books)
+- [ ] UC3: ViewQuotes — filtered quotes for a single book (Step 6)
+- [ ] UC4: SearchQuotes — cross-book text + label search (Step 6)
+- [ ] UC6: PickDailyQuote — date-seeded random quote with label filter (Step 6)
+- [ ] UC5: RefreshQuotes — delete + re-fetch via FetchQuotes::Interactor (Step 6)
 
 ### Completed
+- [x] Introduce shared domain models (Data.define) + retrofit UC1 and shared repos to return Data objects (Step 6, branch: step-6a/shared-models)
+- [x] Implement shared infrastructure: Database, TitleNormalizer, repos, AiClient (Step 5, branch: step-5a/shared-infrastructure)
+- [x] Implement UC1 FetchQuotes: interactor, errors, BookExistsQuery, QuoteFetchGateway, FetchOperation (Step 5, branch: step-5b/fetch-quotes)
 - [x] Initialize git repo and Ruby gem project structure (Step 0, branch: main)
 - [x] Create CLAUDE.md, TASKS.md, memory files (Step 0, branch: main)
 - [x] Research: Validate metrics — decided CL + CAF as primary, CMD as grounding (Step 1)

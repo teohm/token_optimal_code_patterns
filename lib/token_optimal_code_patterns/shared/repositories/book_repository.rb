@@ -19,11 +19,13 @@ module TokenOptimalCodePatterns
         end
 
         def find(id)
-          @db.execute("SELECT * FROM books WHERE id = ?", [id]).first
+          row = @db.execute("SELECT * FROM books WHERE id = ?", [id]).first
+          row && Shared::Models::Book.from_row(row)
         end
 
         def find_by_normalized_title(normalized_title)
-          @db.execute("SELECT * FROM books WHERE normalized_title = ?", [normalized_title]).first
+          row = @db.execute("SELECT * FROM books WHERE normalized_title = ?", [normalized_title]).first
+          row && Shared::Models::Book.from_row(row)
         end
 
         def delete(id)

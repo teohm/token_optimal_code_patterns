@@ -17,7 +17,7 @@ RSpec.describe TokenOptimalCodePatterns::UseCases::FetchQuotes::Internals::BookE
     expect(query.call(title: "Unknown Book")).to be_nil
   end
 
-  it "returns the book hash when it exists" do
+  it "returns the Book when it exists" do
     book_repo.save(
       title: "Thinking, Fast and Slow",
       normalized_title: "thinking fast and slow",
@@ -25,7 +25,7 @@ RSpec.describe TokenOptimalCodePatterns::UseCases::FetchQuotes::Internals::BookE
       created_at: "2026-04-10T00:00:00Z"
     )
     result = query.call(title: "Thinking, Fast and Slow")
-    expect(result["title"]).to eq("Thinking, Fast and Slow")
+    expect(result.title).to eq("Thinking, Fast and Slow")
   end
 
   it "normalizes the title before querying" do

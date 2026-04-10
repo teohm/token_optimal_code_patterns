@@ -17,6 +17,7 @@ module TokenOptimalCodePatterns
 
         def find_by_quote_id(quote_id)
           @db.execute("SELECT * FROM labels WHERE quote_id = ?", [quote_id])
+            .map { |row| Shared::Models::Label.from_row(row) }
         end
 
         def delete_by_quote_id(quote_id)

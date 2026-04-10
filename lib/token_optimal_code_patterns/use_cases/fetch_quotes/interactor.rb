@@ -46,7 +46,7 @@ module TokenOptimalCodePatterns
         def book_already_fetched_error(book)
           failure(error: BookAlreadyFetched.new(
             "\"#{@title}\" is already cached. Use refresh to re-fetch.",
-            details: { fetched_at: book["fetched_at"] }
+            details: { fetched_at: book.fetched_at }
           ))
         end
       end

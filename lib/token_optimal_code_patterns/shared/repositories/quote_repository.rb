@@ -19,11 +19,13 @@ module TokenOptimalCodePatterns
         end
 
         def find(id)
-          @db.execute("SELECT * FROM quotes WHERE id = ?", [id]).first
+          row = @db.execute("SELECT * FROM quotes WHERE id = ?", [id]).first
+          row && Shared::Models::Quote.from_row(row)
         end
 
         def find_by_book_id(book_id)
           @db.execute("SELECT * FROM quotes WHERE book_id = ? ORDER BY rank", [book_id])
+            .map { |row| Shared::Models::Quote.from_row(row) }
         end
 
         def delete_by_book_id(book_id)
