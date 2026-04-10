@@ -1,13 +1,9 @@
 # Tasks
 
-## Current Phase: Step 4 — Metrics Tooling
-Branch: `step-4/metrics-tooling` (not yet created)
-
-### In Progress
-_(none yet)_
+## Current Phase: Step 5 — First Use Case Implementation
+Branch: TBD
 
 ### Up Next
-- [ ] Build metrics tooling — CL counter, CAF from git, CMD via Prism (Step 4)
 - [ ] Implement first use case module (Step 5)
 
 ### Completed
@@ -41,3 +37,12 @@ _(none yet)_
 - [x] Research: Interactor module naming convention — verb-first (Step 2, added to INTERACTOR_PATTERN_SPEC.md)
 - [x] Research: Application domain choice — QuoteKeeper CLI book quote extractor (Step 3)
 - [x] Deliverable: Write `docs/DOMAIN_DESIGN.md` — QuoteKeeper, 6 use cases, AI gateway, SQLite cache (Step 3)
+- [x] Metrics: Pivoted from CL (character count) to actual input tokens from Claude Code session data (Step 4)
+- [x] Metrics: SessionAnalyzer — parse JSONL for tokens + files read, branch matching (Step 4)
+- [x] Metrics: ChangeAmplification — git diff file count / change units (Step 4)
+- [x] Metrics: CrossModuleDeps — Prism AST visitor, full snapshot of all modules (Step 4)
+- [x] Metrics: ChurnComplexity — git churn + LoC, median-based quadrant classification (Step 4)
+- [x] Metrics: MeasurementRecorder — unified YAML log with all metrics per entry (Step 4)
+- [x] Metrics: Bin scripts (analyze_session, measure_caf, measure_cmd, measure_churn_complexity, record_measurement) (Step 4)
+- [x] Metrics: Post-merge hook with auto-commit (Step 4)
+- [x] Metrics: Updated MEASUREMENT_PROTOCOL.md with token-based approach and automation (Step 4)
