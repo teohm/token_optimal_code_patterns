@@ -1,11 +1,11 @@
 # Tasks
 
 ## Current Phase: Step 6 — Remaining Use Cases
-Branch: TBD
+Branch: step-6c/view-quotes
 
 ### Up Next
 - [x] UC2: ListBooks — filtered book list with quote count aggregation (Step 6, branch: step-6b/list-books)
-- [ ] UC3: ViewQuotes — filtered quotes for a single book (Step 6)
+- [x] UC3: ViewQuotes — filtered quotes for a single book (Step 6, branch: step-6c/view-quotes)
 - [ ] UC4: SearchQuotes — cross-book text + label search (Step 6)
 - [ ] UC6: PickDailyQuote — date-seeded random quote with label filter (Step 6)
 - [ ] UC5: RefreshQuotes — delete + re-fetch via FetchQuotes::Interactor (Step 6)
