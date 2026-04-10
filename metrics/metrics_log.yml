@@ -62,3 +62,84 @@
       churn: 2
       loc: 6
       quadrant: fine
+- timestamp: '2026-04-10T03:49:47Z'
+  branch: step-5a/shared-infrastructure
+  change_description: SQLite infra, repos, AiClient, TitleNormalizer
+  change_units: 1
+  sessions:
+  - id: 48da70c2-1a29-4ac8-b719-46fbf2cb7bc0
+  tokens:
+    input: 32
+    output: 14699
+    cache_read: 2243547
+    cache_creation: 20761
+  files_read: []
+  files_modified:
+  - lib/token_optimal_code_patterns.rb
+  - lib/token_optimal_code_patterns/shared/database.rb
+  - lib/token_optimal_code_patterns/shared/gateways/ai_client.rb
+  - lib/token_optimal_code_patterns/shared/repositories/book_repository.rb
+  - lib/token_optimal_code_patterns/shared/repositories/label_repository.rb
+  - lib/token_optimal_code_patterns/shared/repositories/quote_repository.rb
+  - lib/token_optimal_code_patterns/shared/title_normalizer.rb
+  - spec/token_optimal_code_patterns/shared/database_spec.rb
+  - spec/token_optimal_code_patterns/shared/gateways/ai_client_spec.rb
+  - spec/token_optimal_code_patterns/shared/repositories/book_repository_spec.rb
+  - spec/token_optimal_code_patterns/shared/repositories/label_repository_spec.rb
+  - spec/token_optimal_code_patterns/shared/repositories/quote_repository_spec.rb
+  - spec/token_optimal_code_patterns/shared/title_normalizer_spec.rb
+  - token_optimal_code_patterns.gemspec
+  caf: 14
+  cmd:
+    Shared: 0
+  churn_complexity:
+    summary:
+      refactor: 0
+      fine: 1
+      tolerable: 5
+      safe: 5
+    files:
+    - file: lib/token_optimal_code_patterns/shared/base_interactor.rb
+      churn: 1
+      loc: 22
+      quadrant: safe
+    - file: lib/token_optimal_code_patterns/shared/database.rb
+      churn: 1
+      loc: 62
+      quadrant: tolerable
+    - file: lib/token_optimal_code_patterns/shared/domain_error.rb
+      churn: 1
+      loc: 12
+      quadrant: safe
+    - file: lib/token_optimal_code_patterns/shared/gateways/ai_client.rb
+      churn: 1
+      loc: 62
+      quadrant: tolerable
+    - file: lib/token_optimal_code_patterns/shared/repositories/book_repository.rb
+      churn: 1
+      loc: 29
+      quadrant: tolerable
+    - file: lib/token_optimal_code_patterns/shared/repositories/label_repository.rb
+      churn: 1
+      loc: 23
+      quadrant: safe
+    - file: lib/token_optimal_code_patterns/shared/repositories/quote_repository.rb
+      churn: 1
+      loc: 29
+      quadrant: tolerable
+    - file: lib/token_optimal_code_patterns/shared/result.rb
+      churn: 1
+      loc: 24
+      quadrant: tolerable
+    - file: lib/token_optimal_code_patterns/shared/title_normalizer.rb
+      churn: 1
+      loc: 14
+      quadrant: safe
+    - file: lib/token_optimal_code_patterns/version.rb
+      churn: 1
+      loc: 3
+      quadrant: safe
+    - file: lib/token_optimal_code_patterns.rb
+      churn: 3
+      loc: 12
+      quadrant: fine
