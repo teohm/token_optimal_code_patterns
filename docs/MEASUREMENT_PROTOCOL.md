@@ -12,15 +12,17 @@ Instead of predicting what an agent would read (context set heuristics), we meas
 
 ## Metrics Framework
 
-### Primary Metric: Input Tokens
+### Primary Metric: Effective Input Tokens
 
 **Question**: "How many tokens did the agent consume to make this change?"
 
-- **Definition**: Total input tokens consumed across all Claude Code sessions that worked on a given branch.
+- **Definition**: `input_tokens + cache_creation_input_tokens` across all Claude Code sessions that worked on a given branch.
 - **Unit**: Token count
 - **Direction**: Lower is better
-- **Source**: Claude Code session JSONL files (`~/.claude/projects/<project>/*.jsonl`)
-- **Why it matters**: This IS the token efficiency metric. Every file read, every context window fill, every re-read — it all shows up in the input token count. Patterns that localize knowledge (high cohesion) reduce input tokens by bounding what the agent needs to read.
+- **Source**: Claude Code session JSONL files (`~/.claude/projects/<project>/*.jsonl`), fields `usage.input_tokens` and `usage.cache_creation_input_tokens`
+- **Why not raw `input_tokens` alone**: Claude Code's prompt cache is highly effective — after the first turn, nearly all context is served from cache and registers as `cache_read_input_tokens`, not `input_tokens`. Raw `input_tokens` is consistently 5–74 tokens per session regardless of task size, making it useless as a signal. `cache_creation_input_tokens` captures tokens the model actually processed fresh this session (new files read, new conversation turns), which is the meaningful quantity.
+- **Why not include `cache_read_input_tokens`**: Cached reads represent context from prior sessions, not this branch's work. Including them would conflate accumulated project history with the cost of the specific change.
+- **Why it matters**: Effective input tokens directly measure what the agent had to process to complete a change. Patterns that localize knowledge (high cohesion) keep this number low by bounding what the agent needs to read. Observed range: ~1K tokens for minimal tooling changes, ~63K for cross-cutting retrofits.
 
 ### Supporting Metric: Output Tokens
 
