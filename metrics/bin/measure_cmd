@@ -1,0 +1,17 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/cross_module_deps"
+
+module_path = ARGV[0]
+
+if module_path
+  result = Metrics::CrossModuleDeps.compute(module_path: module_path)
+  puts "Module: #{result[:module]}"
+  puts "CMD: #{result[:cmd]}"
+  puts "Dependencies: #{result[:dependencies]}"
+else
+  results = Metrics::CrossModuleDeps.compute_all
+  puts "CMD (all modules):"
+  results.each { |mod, cmd| puts "  #{mod}: #{cmd}" }
+end
