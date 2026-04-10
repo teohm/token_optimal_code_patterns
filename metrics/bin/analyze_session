@@ -1,0 +1,25 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/session_analyzer"
+
+branch = ARGV[0]
+if branch.nil? || branch.empty?
+  warn "Usage: ruby metrics/bin/analyze_session <branch_name>"
+  exit 1
+end
+
+result = Metrics::SessionAnalyzer.analyze(branch: branch)
+
+if result[:sessions].empty?
+  puts "No sessions found for branch: #{branch}"
+  exit 0
+end
+
+puts "Sessions: #{result[:sessions].join(', ')}"
+puts "Input tokens:    #{result[:input_tokens]}"
+puts "Output tokens:   #{result[:output_tokens]}"
+puts "Cache read:      #{result[:cache_read_input_tokens]}"
+puts "Cache creation:  #{result[:cache_creation_input_tokens]}"
+puts "Files read (#{result[:files_read].length} unique):"
+result[:files_read].each { |f| puts "  #{f}" }

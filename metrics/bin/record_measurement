@@ -1,0 +1,67 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/session_analyzer"
+require_relative "../lib/change_amplification"
+require_relative "../lib/cross_module_deps"
+require_relative "../lib/churn_complexity"
+require_relative "../lib/measurement_recorder"
+
+branch = ARGV[0]
+if branch.nil? || branch.empty?
+  warn "Usage: ruby metrics/bin/record_measurement <branch_name> [before_ref] [description]"
+  exit 1
+end
+
+before_ref = ARGV[1] || "HEAD^1"
+description = ARGV[2] || ""
+
+# Session analysis
+session = Metrics::SessionAnalyzer.analyze(branch: branch)
+has_sessions = !session[:sessions].empty?
+
+# CAF
+caf_data = Metrics::ChangeAmplification.compute(before_ref: before_ref)
+
+# CMD (full snapshot)
+cmd_data = Metrics::CrossModuleDeps.compute_all
+
+# Churn vs Complexity (full history)
+churn_data = Metrics::ChurnComplexity.compute(path: ".")
+
+entry = {
+  branch: branch,
+  change_description: description,
+  change_units: 1
+}
+
+if has_sessions
+  entry[:sessions] = session[:sessions].map { |id| { id: id } }
+  entry[:tokens] = {
+    input: session[:input_tokens],
+    output: session[:output_tokens],
+    cache_read: session[:cache_read_input_tokens],
+    cache_creation: session[:cache_creation_input_tokens]
+  }
+  entry[:files_read] = session[:files_read]
+else
+  entry[:sessions] = nil
+  entry[:tokens] = nil
+  entry[:files_read] = nil
+end
+
+entry[:files_modified] = caf_data[:files_modified]
+entry[:caf] = caf_data[:caf]
+entry[:cmd] = cmd_data
+entry[:churn_complexity] = {
+  summary: churn_data[:summary],
+  files: churn_data[:files].map { |f| { file: f[:file], churn: f[:churn], loc: f[:loc], quadrant: f[:quadrant].to_s } }
+}
+
+recorded = Metrics::MeasurementRecorder.record(entry)
+
+puts "Recorded measurement for branch: #{branch}"
+puts "  Tokens: #{has_sessions ? "#{session[:input_tokens]} in / #{session[:output_tokens]} out" : 'N/A (no sessions)'}"
+puts "  CAF: #{caf_data[:caf]}"
+puts "  CMD: #{cmd_data.map { |m, c| "#{m}=#{c}" }.join(', ')}"
+puts "  Churn/Complexity: #{churn_data[:summary][:refactor]} refactor"

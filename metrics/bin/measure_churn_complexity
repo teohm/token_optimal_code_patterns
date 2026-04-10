@@ -1,0 +1,19 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/churn_complexity"
+
+since = nil
+ARGV.each_with_index do |arg, i|
+  since = ARGV[i + 1] if arg == "--since"
+end
+
+result = Metrics::ChurnComplexity.compute(since: since, path: ".")
+
+puts "Churn vs Complexity Snapshot#{since ? " (since #{since})" : " (full history)"}"
+puts ""
+result[:files].sort_by { |f| [-f[:churn], -f[:loc]] }.each do |f|
+  puts "  %-12s | %-50s (churn: %d, loc: %d)" % [f[:quadrant], f[:file], f[:churn], f[:loc]]
+end
+puts ""
+puts "Summary: #{result[:summary].map { |q, c| "#{c} #{q}" }.join(', ')}"

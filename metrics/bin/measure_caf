@@ -1,0 +1,18 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/change_amplification"
+
+before_ref = ARGV[0]
+after_ref = ARGV[1] || "HEAD"
+
+if before_ref.nil? || before_ref.empty?
+  warn "Usage: ruby metrics/bin/measure_caf <before_ref> [after_ref]"
+  exit 1
+end
+
+result = Metrics::ChangeAmplification.compute(before_ref: before_ref, after_ref: after_ref)
+
+puts "Files modified (#{result[:files_modified].length}):"
+result[:files_modified].each { |f| puts "  #{f}" }
+puts "CAF: #{result[:caf]}"
