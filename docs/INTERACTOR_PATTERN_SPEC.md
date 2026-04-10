@@ -182,7 +182,7 @@ Result::Failure.new(error: domain_err) # success? => false, failure? => true,  e
 ```
 lib/token_optimal_code_patterns/use_cases/<name>/
   interactor.rb          # Public entry point — the ONLY file other modules call
-  errors.rb              # Domain error classes for this use case
+  errors.rb              # Domain error classes for this use case (omit if none)
   internals/
     <poro>.rb            # Internal plain Ruby classes (domain objects, validators, etc.)
     <entity>_query.rb    # Use-case-specific reads (see Data Layer Convention)
@@ -191,6 +191,8 @@ lib/token_optimal_code_patterns/use_cases/<name>/
 ```
 
 Each use case is a self-contained folder. The `interactor.rb` is the sole public interface — other modules never reach into a use case's internal files.
+
+**`errors.rb` is optional.** Omit it entirely when a use case has no domain errors (e.g., a read-only use case where an empty result is valid). Do not create an empty placeholder — the missing file is self-documenting.
 
 ### Internal Classes Convention
 
@@ -249,11 +251,85 @@ lib/token_optimal_code_patterns/shared/
   result.rb              # Result::Success / Result::Failure
   base_interactor.rb     # BaseInteractor with .call, success/failure helpers
   domain_error.rb        # Base class for all domain errors
+  models/                # Canonical domain model value objects (see Domain Models)
   repositories/          # Base repos per entity (common CRUD)
   gateways/              # API clients (connection/auth config)
 ```
 
 Shared infrastructure is minimal and rarely changes after initial setup. Repositories and gateways are added as entities and external services are introduced.
+
+---
+
+## Domain Models
+
+Domain models are **immutable value objects** defined with Ruby's built-in `Data.define` (Ruby 3.2+). They replace raw SQLite hashes as the currency exchanged between repositories, internal classes, and interactors.
+
+### Definition
+
+Each model lives in `shared/models/<name>.rb` and defines its fields once as the canonical source of truth:
+
+```ruby
+# shared/models/book.rb
+module Shared
+  module Models
+    Book = Data.define(
+      :id, :title, :normalized_title, :author, :language,
+      :genre, :published_year, :summary, :fetched_at, :created_at
+    ) do
+      def self.from_row(row)
+        new(**members.to_h { |m| [m, row[m.to_s]] })
+      end
+    end
+  end
+end
+```
+
+**`from_row` factory**: converts a string-keyed SQLite row hash (sqlite3 v2 returns only string keys) into a typed model in one line. Unknown columns are silently dropped; missing columns produce `nil` values. Use the right factory for the right row shape.
+
+**`#with` for state transitions**: since models are immutable, updates return a new instance: `book.with(fetched_at: now)`. This makes state changes explicit and visible at the call site — no silent mutation of a passed-in object.
+
+### Projection Types
+
+Use-case-specific projections (e.g., a book with its aggregated quote count) are also `Data.define` types living in `shared/models/`:
+
+```ruby
+# shared/models/book_listing.rb — must be required AFTER book.rb
+BookListing = Data.define(*Book.members, :quote_count) do
+  def self.from_row(row)
+    new(**members.to_h { |m| [m, row[m.to_s]] })
+  end
+end
+```
+
+`*Book.members` splat means `BookListing` automatically picks up any new fields added to `Book` — no manual synchronization. Projection types are **flat** (not nested): `listing.title` rather than `listing.book.title`. Fewer hops = lower CL at call sites.
+
+**Note on require order**: `book_listing.rb` must be required after `book.rb` because `*Book.members` is evaluated at class definition time. Document this in the top-level entry point's require sequence.
+
+### Repositories as the Translation Boundary
+
+Repositories are the one place where raw SQLite hashes become typed models. Everything above the repository layer speaks only in `Data` objects.
+
+```ruby
+def find(id)
+  row = @db.execute("SELECT * FROM books WHERE id = ?", [id]).first
+  row && Shared::Models::Book.from_row(row)   # boundary: hash → Data
+end
+```
+
+**Exception — void save**: if a repo uses `INSERT OR IGNORE` (e.g., for deduplication), `last_insert_row_id` is unreliable on the ignored path. When no consumer needs the return value, the save method may return void. Document this explicitly when it occurs — it is an exception, not the norm.
+
+AI/external API responses are not DB rows and stay as plain hashes until they cross the repo boundary.
+
+### Why `Data.define` Over Other Options
+
+| Option | CL cost | Mutability | Dependencies |
+|--------|---------|-----------|--------------|
+| **`Data.define`** | ~5 LOC per model, built-in | Immutable (frozen) | None — Ruby 3.2+ stdlib |
+| `Struct` | ~5 LOC | Mutable by default | None |
+| `Hash` | 0 LOC | Mutable | None — but no attribute contract |
+| `Dry::Struct` | ~5 LOC + type DSL | Immutable | dry-struct ecosystem |
+
+`Data.define` is the zero-dependency, zero-mutation choice. The immutability guarantee is important: a model passed across module boundaries cannot be silently mutated by its consumer — which would violate the "no cross-module internals" rule at runtime.
 
 ---
 
@@ -446,19 +522,43 @@ This convention is CQRS-aligned: reads (queries) and complex writes (operations)
 
 ### Inheritance for Shared Repos
 
-When a use case needs specialized queries in addition to common CRUD, its internal repo inherits from the shared base:
+**Default: use `internals/*_query.rb` and `internals/*_operation.rb`, not subclassing.**
+
+When a use case needs custom reads or writes, the first choice is always a standalone internal class with its own `db:` injection — not a subclass of the shared repository:
 
 ```ruby
-# use_cases/list_orders/internals/order_query.rb
-module ListOrders
+# use_cases/list_books/internals/book_query.rb  ← standalone, not a subclass
+module ListBooks
   module Internals
-    class OrderQuery < Shared::Repositories::OrderRepository
-      # Inherits save, find, delete
-      def search(query:, status:, page:) = # use-case-specific read
+    class BookQuery
+      def initialize(db: Shared::Database.connection)
+        @db = db
+      end
+
+      def call(genre:, language:) = # filtered JOIN query — no CRUD surface needed
     end
   end
 end
 ```
+
+**Why standalone over subclass**: a use case that only needs one aggregation query has no reason to inherit `save`, `find`, and `delete`. Subclassing brings in the full CRUD surface — any future change to the shared repo's method signatures becomes this class's concern too. Standalone classes are narrower: they declare only what they actually need.
+
+**When subclassing is appropriate**: only when the use case genuinely needs to *override or extend* the shared CRUD methods themselves — for example, to add soft-delete behaviour to `delete`, or to wrap `save` with domain-level validation that applies only in this context. The test: if you aren't overriding any parent methods, you probably don't need inheritance.
+
+```ruby
+# Example of a legitimate subclass — overriding delete to soft-delete
+module ArchiveBook
+  module Internals
+    class BookRepository < Shared::Repositories::BookRepository
+      def delete(id)
+        @db.execute("UPDATE books SET archived_at = ? WHERE id = ?", [Time.now.utc.iso8601, id])
+      end
+    end
+  end
+end
+```
+
+The CMD metric (Prism AST) will record any subclass relationship as a cross-module dependency. If CMD is growing unexpectedly, check whether subclassing replaced a standalone query that didn't need inheritance.
 
 ---
 
