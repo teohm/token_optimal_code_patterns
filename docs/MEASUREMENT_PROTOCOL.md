@@ -2,79 +2,79 @@
 
 ## Overview
 
-This document defines the metrics and measurement process for evaluating the token efficiency of code design patterns. All metrics are **agent-agnostic** — they measure properties of the code itself, not of any specific AI model or tokenizer.
+This document defines the metrics and measurement process for evaluating the token efficiency of code design patterns. Measurements are **fully automated** — triggered by a post-merge git hook when feature branches are merged to main.
 
-## Design Principle: Agent-Agnostic Metrics
+## Design Principle: Empirical Token Measurement
 
-Token counts vary 15-25% across AI providers (OpenAI tiktoken, Anthropic's tokenizer, Google SentencePiece). However, for source code, character count is roughly proportional to token count across all tokenizers. By measuring in universal units (characters, files), our metrics correlate with token cost for any model without depending on a specific provider.
+Instead of predicting what an agent would read (context set heuristics), we measure actual token consumption from Claude Code session data. This is the most honest and direct measure of token efficiency — no manual context set definitions, no human judgment required.
 
 ---
 
-## Primary Metrics
+## Metrics Framework
 
-### CL — Context Load
+### Primary Metric: Input Tokens
 
-**Question**: "How much must an agent read to make this change?"
+**Question**: "How many tokens did the agent consume to make this change?"
 
-- **Definition**: Total size (in characters) of all files in the context set required to understand and implement a change.
-- **Unit**: Characters
+- **Definition**: Total input tokens consumed across all Claude Code sessions that worked on a given branch.
+- **Unit**: Token count
 - **Direction**: Lower is better
-- **Why it matters**: Every character in the context set consumes input tokens. Patterns that localize knowledge (high cohesion) reduce CL by bounding the required reading to a small set of files.
+- **Source**: Claude Code session JSONL files (`~/.claude/projects/<project>/*.jsonl`)
+- **Why it matters**: This IS the token efficiency metric. Every file read, every context window fill, every re-read — it all shows up in the input token count. Patterns that localize knowledge (high cohesion) reduce input tokens by bounding what the agent needs to read.
 
-### CAF — Change Amplification Factor
+### Supporting Metric: Output Tokens
+
+- **Definition**: Total output tokens generated across all sessions on a branch.
+- **Unit**: Token count
+- **Direction**: Lower is better (for cost)
+- **Source**: Same JSONL files
+
+### Structural Metric: CAF — Change Amplification Factor
 
 **Question**: "How many files must an agent modify?"
 
 - **Definition**: Number of files modified per logical change unit.
 - **Unit**: File count
-- **Direction**: Lower is better (ideal: 1-2 files per change)
-- **Why it matters**: Each file an agent must modify is also a file it must read and reason about. High CAF means scattered changes, which increases context requirements and error surface. Patterns with low coupling keep CAF low.
+- **Direction**: Lower is better (ideal: 1-3 files per change)
+- **Source**: `git diff --name-only HEAD^1 HEAD` after merge
+- **Why it matters**: Each modified file is also a file the agent must read and reason about. Patterns with low coupling keep CAF low.
 
----
-
-## Grounding Metric
-
-### CMD — Cross-Module Dependencies
+### Structural Metric: CMD — Cross-Module Dependencies
 
 **Question**: "How coupled are the modules in this codebase?"
 
-- **Definition**: Number of cross-module constant references per module, measured via AST analysis.
-- **Unit**: Count of unique external module references
+- **Definition**: Number of cross-module constant references per module, measured via Prism AST analysis.
+- **Unit**: Count of unique external module references per module
 - **Direction**: Lower is better
-- **Why it matters**: CMD is a structural predictor of CL and CAF. High CMD means a module depends on many others, which expands its context set (higher CL) and increases the chance that changes ripple across modules (higher CAF).
-- **Measurement tool**: Ruby's built-in Prism parser (Ruby 3.3+). Scan for `ConstantReadNode` references that resolve to other modules. Zero external dependencies.
+- **Source**: Prism parser scanning `ConstantPathNode` references
+- **Measurement**: Full snapshot of ALL modules on every measurement (not just modified modules)
+- **Why it matters**: CMD is a structural predictor of token consumption. High CMD means a module depends on many others, expanding what the agent must read (more input tokens) and increasing the chance changes ripple (higher CAF).
+
+### Trend Metric: Churn vs Complexity
+
+**Question**: "Are files staying in the safe quadrant as the codebase grows?"
+
+- **Definition**: Scatter plot of git commit frequency (churn) vs lines of code (complexity) per file.
+- **Unit**: Quadrant classification per file: `safe`, `fine`, `tolerable`, `refactor`
+- **Direction**: Zero files in `refactor` quadrant
+- **Source**: `git log` for churn counts, LoC for complexity
+- **Thresholds**: Median-based — files above median churn AND above median complexity are `refactor`
+- **Scope**: Only `lib/**/*.rb` files
+- **Full snapshot**: Measured across full project history on every measurement
 
 ### Correlation Hypotheses
 
-We track CMD alongside CL and CAF to validate these hypotheses over time:
-
 | Hypothesis | Prediction |
 |---|---|
-| CMD predicts CL | Higher CMD → larger context set → higher CL |
+| CMD predicts input tokens | Higher CMD → more files to read → more input tokens |
 | CMD predicts CAF | Higher CMD → more cross-module changes → higher CAF |
-| Modularized interactor pattern keeps CMD low | Public Interactor as sole interface bounds CMD to 0-2 per module |
+| Interactor pattern keeps CMD low | Public Interactor as sole interface bounds CMD to 0-2 per module |
+| Low CMD → stable churn | Decoupled modules don't churn when other modules change |
+| No files reach `refactor` quadrant | Small, focused files = low complexity; low coupling = low churn |
 
 ---
 
 ## Definitions
-
-### Context Set (for CL)
-
-The set of files an agent must read to successfully make a change. Inclusion rules:
-
-| Include | Example |
-|---|---|
-| All files in the use case module being modified | `use_cases/place_order/*.rb` |
-| Public interfaces of dependent modules (Interactor only) | `use_cases/charge_payment/interactor.rb` |
-| Shared infrastructure files directly used | `shared/result.rb`, `shared/value_object.rb` |
-| Test files for the module being modified | `spec/use_cases/place_order/*_spec.rb` |
-
-| Exclude | Reason |
-|---|---|
-| Internal files of other modules | Encapsulated behind public Interactor |
-| Transitive dependencies beyond public interfaces | Not needed for comprehension |
-| Unrelated modules | Not referenced |
-| Configuration, CI, tooling files | Not part of the change |
 
 ### Logical Change Unit (for CAF)
 
@@ -92,79 +92,108 @@ One user-facing behavior modification. A single change unit represents one cohes
 
 A module is a top-level folder under `lib/token_optimal_code_patterns/use_cases/`. Each use case folder is one module. `shared/` is a separate module. A cross-module reference is any constant reference that resolves to a class or module defined in a different use case folder.
 
+### Session-to-Branch Matching
+
+- Claude Code session JSONL files contain a `gitBranch` field on each message
+- Token counts are summed only from messages where `gitBranch` matches the merged branch name
+- This filters out unrelated work done in the same session on other branches
+- Multiple sessions on the same branch are aggregated (captures multi-day work)
+- Known limitation: tokens spent on `main` before creating the branch are not counted
+
 ---
 
-## Measurement Process
+## Automation
 
-### Before a Change
+### Trigger: Post-Merge Git Hook
 
-1. **Define the change**: Write a one-sentence description of the behavior being added or modified.
-2. **Identify the context set**: List every file an agent would need to read, applying the inclusion/exclusion rules above.
-3. **Measure CL**: Sum the character count of all files in the context set.
-   ```
-   CL = sum(File.size(f) for f in context_set)
-   ```
-4. **Record** in `metrics/metrics_log.yml`.
+Measurements are triggered automatically when a feature branch is merged to main via `git merge --no-ff`. The hook:
 
-### After a Change
+1. Parses the branch name and description from the merge commit message (convention: `Merge branch-name: description...`)
+2. Exits silently if the message doesn't match (e.g., `git pull` merges)
+3. Finds matching Claude Code sessions by `gitBranch` field
+4. Runs all metrics: SessionAnalyzer, ChangeAmplification, CrossModuleDeps, ChurnComplexity
+5. Appends a unified entry to `metrics/metrics_log.yml`
+6. Auto-commits the log on main with message: `metrics: branch-name measurement`
 
-5. **Count files modified**: Use `git diff --name-only` against the pre-change commit.
-6. **Calculate CAF**: Files modified / change units (usually 1).
-7. **Measure updated CL**: The context set may have grown (new files added). Record the new CL.
-8. **Measure CMD**: Run the Prism-based coupling counter for the modified module(s).
-9. **Record** all measurements in `metrics/metrics_log.yml`.
+### Installation
 
-### Metrics Log Format
+```sh
+ruby metrics/bin/install_hook
+```
+
+### Manual Override
+
+All metrics can be run individually:
+
+```sh
+ruby metrics/bin/analyze_session <branch_name>
+ruby metrics/bin/measure_caf <before_ref> [after_ref]
+ruby metrics/bin/measure_cmd [module_path]          # omit path for all modules
+ruby metrics/bin/measure_churn_complexity [--since <window>]
+ruby metrics/bin/record_measurement <branch_name> [before_ref] [description]
+```
+
+---
+
+## Metrics Log Format
+
+One file (`metrics/metrics_log.yml`), one entry per merge, all metrics together:
 
 ```yaml
-# metrics/metrics_log.yml
----
-- step: 5
-  branch: step-5/first-use-case
-  change_description: "Implement place_order use case with validation"
+- timestamp: "2026-04-15T10:30:00Z"
+  branch: fetch-quotes
+  change_description: "Implement FetchQuotes use case"
   change_units: 1
-  before:
-    context_set:
-      - lib/token_optimal_code_patterns/shared/result.rb
-      - lib/token_optimal_code_patterns/shared/value_object.rb
-    cl_characters: 1200
-  after:
-    context_set:
-      - lib/token_optimal_code_patterns/use_cases/place_order/interactor.rb
-      - lib/token_optimal_code_patterns/use_cases/place_order/domain/order.rb
-      - lib/token_optimal_code_patterns/shared/result.rb
-      - spec/use_cases/place_order/interactor_spec.rb
-    cl_characters: 3400
-    files_modified:
-      - lib/token_optimal_code_patterns/use_cases/place_order/interactor.rb
-      - lib/token_optimal_code_patterns/use_cases/place_order/domain/order.rb
-      - spec/use_cases/place_order/interactor_spec.rb
-    caf: 3
-    cmd:
-      place_order: 1  # depends on shared/result
+  sessions:
+    - id: "abc-123"
+    - id: "def-456"
+  tokens:
+    input: 45000
+    output: 12000
+    cache_read: 30000
+    cache_creation: 8000
+  files_read:
+    - lib/token_optimal_code_patterns/shared/result.rb
+    - lib/token_optimal_code_patterns/shared/base_interactor.rb
+  files_modified:
+    - lib/token_optimal_code_patterns/use_cases/fetch_quotes/interactor.rb
+    - spec/use_cases/fetch_quotes/interactor_spec.rb
+  caf: 2
+  cmd:
+    shared: 0
+    fetch_quotes: 1
+    save_quote: 1
+  churn_complexity:
+    summary:
+      safe: 8
+      fine: 0
+      tolerable: 0
+      refactor: 0
+    files:
+      - { file: shared/result.rb, churn: 1, loc: 18, quadrant: safe }
+      - { file: use_cases/fetch_quotes/interactor.rb, churn: 1, loc: 35, quadrant: safe }
 ```
 
 ---
 
 ## Trend Analysis
 
-After each step, evaluate:
+After each merge, evaluate:
 
-1. **CL growth**: Does CL grow linearly (good — each new module adds a bounded amount) or super-linearly (bad — coupling is creeping in)?
+1. **Token stability**: Do input tokens stay flat as the codebase grows (good — each new module is self-contained) or grow super-linearly (bad — coupling is forcing the agent to read more)?
 2. **CAF stability**: Does CAF stay near 1-3 files (good) or increase with codebase size (bad)?
-3. **CMD correlation**: Does CMD movement predict CL/CAF movement?
+3. **CMD correlation**: Does CMD movement predict token consumption movement?
+4. **Churn/Complexity trend**: Are all files staying in the `safe` quadrant, or is anything drifting toward `refactor`?
 
 ### Baseline Estimation (Conventional Patterns)
 
-For theoretical comparison, estimate what CL and CAF would be under conventional patterns:
+For theoretical comparison, estimate what token consumption and CAF would be under conventional patterns:
 
-| Pattern | Expected CL Impact | Expected CAF Impact |
+| Pattern | Expected Token Impact | Expected CAF Impact |
 |---|---|---|
 | Fat model (all logic on model class) | High — must read entire model + all touching services | High — model changes ripple to controllers, serializers, views |
-| Service objects with exceptions | Medium-High — must read service + all models it touches + error handlers | Medium — service + caller + error handling sites |
+| Service objects with exceptions | Medium-High — must read service + all models it touches | Medium — service + caller + error handling sites |
 | Modularized interactor (our approach) | Low — bounded to module folder + public interfaces of deps | Low — changes stay within module |
-
-Estimate by sketching the conventional file structure for the same feature and counting characters.
 
 ---
 
@@ -172,48 +201,19 @@ Estimate by sketching the conventional file structure for the same feature and c
 
 | Metric | Tool | Implementation |
 |---|---|---|
-| CL | Character count | `File.size(path)` or `File.read(path).length` |
-| CAF | Git diff | `git diff --name-only <before>..<after>` |
-| CMD | Prism AST parser | Custom ~200-line Ruby script using `Prism.parse` + `ConstantReadNode` visitor |
+| Input/Output tokens | Session JSONL parser | `Metrics::SessionAnalyzer` — parses `usage` fields from assistant messages |
+| Files read | Session JSONL parser | `Metrics::SessionAnalyzer` — extracts `Read` tool_use file paths |
+| CAF | Git diff | `Metrics::ChangeAmplification` — `git diff --name-only` |
+| CMD | Prism AST parser | `Metrics::CrossModuleDeps` — `DependencyCollector < Prism::Visitor` |
+| Churn vs Complexity | Git log + LoC | `Metrics::ChurnComplexity` — commit frequency + line count |
 
-All tooling lives in the `metrics/` directory and will be implemented in Step 4.
+All tooling lives in `metrics/` (lib, bin, spec). No gem dependencies — Prism is built into Ruby 3.3+, JSON and YAML are stdlib.
 
-### CMD Implementation Notes (Prism API Spike)
+### CMD Implementation Notes (Prism AST)
 
-Validated on Ruby 3.4.7 with Prism. The approach works as follows:
+The `DependencyCollector` visitor walks `ConstantPathNode` chains to find top-level module references:
 
-**Key AST nodes:**
-- `Billing::ChargeCustomer` parses as a **`ConstantPathNode`** with `parent: ConstantReadNode(:Billing)` and `name: :ChargeCustomer`
-- Deeply nested paths like `Notifications::SendEmail::Interactor` also resolve correctly — walk up `ConstantPathNode.parent` chain until reaching a `ConstantReadNode` to get the top-level module name
-
-**Working visitor pattern:**
-
-```ruby
-require "prism"
-
-class DependencyCollector < Prism::Visitor
-  attr_reader :dependencies
-
-  def initialize
-    @dependencies = []
-  end
-
-  def visit_constant_path_node(node)
-    root = node
-    root = root.parent while root.parent.is_a?(Prism::ConstantPathNode)
-
-    if root.parent.is_a?(Prism::ConstantReadNode)
-      @dependencies << root.parent.name
-    end
-
-    super # continue visiting children
-  end
-end
-
-tree = Prism.parse(source_code)
-collector = DependencyCollector.new
-tree.value.accept(collector)
-collector.dependencies.uniq  # => [:Billing, :Shared, :Notifications]
-```
-
-**To compute CMD for a module**: parse all `.rb` files in the module folder, collect cross-module constant references, filter out references to the module's own namespace, count unique external modules referenced. Zero external dependencies — Prism is built into Ruby 3.3+.
+- `Shared::Result::Success` → detects `:Shared`
+- `TokenOptimalCodePatterns::Shared::Result` → skips `TokenOptimalCodePatterns`, detects `:Shared`
+- References to stdlib constants (`:File`, `:JSON`) are filtered out by checking against known module names
+- Self-references are excluded (a module referencing its own namespace)
