@@ -10,6 +10,7 @@ require_relative "token_optimal_code_patterns/shared/repositories/book_repositor
 require_relative "token_optimal_code_patterns/shared/repositories/quote_repository"
 require_relative "token_optimal_code_patterns/shared/repositories/label_repository"
 require_relative "token_optimal_code_patterns/shared/gateways/ai_client"
+require_relative "token_optimal_code_patterns/use_cases/fetch_quotes/interactor"
 
 module TokenOptimalCodePatterns
 end
