@@ -10,12 +10,14 @@ require_relative "token_optimal_code_patterns/shared/models/book"
 require_relative "token_optimal_code_patterns/shared/models/quote"
 require_relative "token_optimal_code_patterns/shared/models/label"
 require_relative "token_optimal_code_patterns/shared/models/book_listing"
+require_relative "token_optimal_code_patterns/shared/models/quote_with_labels"
 require_relative "token_optimal_code_patterns/shared/repositories/book_repository"
 require_relative "token_optimal_code_patterns/shared/repositories/quote_repository"
 require_relative "token_optimal_code_patterns/shared/repositories/label_repository"
 require_relative "token_optimal_code_patterns/shared/gateways/ai_client"
 require_relative "token_optimal_code_patterns/use_cases/fetch_quotes/interactor"
 require_relative "token_optimal_code_patterns/use_cases/list_books/interactor"
+require_relative "token_optimal_code_patterns/use_cases/view_quotes/interactor"
 
 module TokenOptimalCodePatterns
 end
