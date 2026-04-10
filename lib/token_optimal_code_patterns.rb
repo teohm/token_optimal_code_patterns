@@ -4,6 +4,12 @@ require_relative "token_optimal_code_patterns/version"
 require_relative "token_optimal_code_patterns/shared/result"
 require_relative "token_optimal_code_patterns/shared/domain_error"
 require_relative "token_optimal_code_patterns/shared/base_interactor"
+require_relative "token_optimal_code_patterns/shared/title_normalizer"
+require_relative "token_optimal_code_patterns/shared/database"
+require_relative "token_optimal_code_patterns/shared/repositories/book_repository"
+require_relative "token_optimal_code_patterns/shared/repositories/quote_repository"
+require_relative "token_optimal_code_patterns/shared/repositories/label_repository"
+require_relative "token_optimal_code_patterns/shared/gateways/ai_client"
 
 module TokenOptimalCodePatterns
 end
