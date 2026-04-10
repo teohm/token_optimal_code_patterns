@@ -4,7 +4,7 @@
 Branch: TBD
 
 ### Up Next
-- [ ] UC2: ListBooks — filtered book list with quote count aggregation (Step 6, branch: step-6b/list-books)
+- [x] UC2: ListBooks — filtered book list with quote count aggregation (Step 6, branch: step-6b/list-books)
 - [ ] UC3: ViewQuotes — filtered quotes for a single book (Step 6)
 - [ ] UC4: SearchQuotes — cross-book text + label search (Step 6)
 - [ ] UC6: PickDailyQuote — date-seeded random quote with label filter (Step 6)
