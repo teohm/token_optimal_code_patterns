@@ -143,3 +143,101 @@
       churn: 3
       loc: 12
       quadrant: fine
+- timestamp: '2026-04-10T03:52:53Z'
+  branch: step-5b/fetch-quotes
+  change_description: UC1 FetchQuotes use case
+  change_units: 1
+  sessions:
+  - id: 48da70c2-1a29-4ac8-b719-46fbf2cb7bc0
+  tokens:
+    input: 30
+    output: 10611
+    cache_read: 2654917
+    cache_creation: 23245
+  files_read: []
+  files_modified:
+  - lib/token_optimal_code_patterns.rb
+  - lib/token_optimal_code_patterns/use_cases/fetch_quotes/errors.rb
+  - lib/token_optimal_code_patterns/use_cases/fetch_quotes/interactor.rb
+  - lib/token_optimal_code_patterns/use_cases/fetch_quotes/internals/book_exists_query.rb
+  - lib/token_optimal_code_patterns/use_cases/fetch_quotes/internals/fetch_operation.rb
+  - lib/token_optimal_code_patterns/use_cases/fetch_quotes/internals/quote_fetch_gateway.rb
+  - spec/token_optimal_code_patterns/use_cases/fetch_quotes/interactor_spec.rb
+  - spec/token_optimal_code_patterns/use_cases/fetch_quotes/internals/book_exists_query_spec.rb
+  - spec/token_optimal_code_patterns/use_cases/fetch_quotes/internals/fetch_operation_spec.rb
+  - spec/token_optimal_code_patterns/use_cases/fetch_quotes/internals/quote_fetch_gateway_spec.rb
+  caf: 10
+  cmd:
+    Shared: 0
+    FetchQuotes: 1
+  churn_complexity:
+    summary:
+      refactor: 0
+      fine: 1
+      tolerable: 8
+      safe: 7
+    files:
+    - file: lib/token_optimal_code_patterns/shared/base_interactor.rb
+      churn: 1
+      loc: 22
+      quadrant: safe
+    - file: lib/token_optimal_code_patterns/shared/database.rb
+      churn: 1
+      loc: 62
+      quadrant: tolerable
+    - file: lib/token_optimal_code_patterns/shared/domain_error.rb
+      churn: 1
+      loc: 12
+      quadrant: safe
+    - file: lib/token_optimal_code_patterns/shared/gateways/ai_client.rb
+      churn: 1
+      loc: 62
+      quadrant: tolerable
+    - file: lib/token_optimal_code_patterns/shared/repositories/book_repository.rb
+      churn: 1
+      loc: 29
+      quadrant: tolerable
+    - file: lib/token_optimal_code_patterns/shared/repositories/label_repository.rb
+      churn: 1
+      loc: 23
+      quadrant: safe
+    - file: lib/token_optimal_code_patterns/shared/repositories/quote_repository.rb
+      churn: 1
+      loc: 29
+      quadrant: tolerable
+    - file: lib/token_optimal_code_patterns/shared/result.rb
+      churn: 1
+      loc: 24
+      quadrant: tolerable
+    - file: lib/token_optimal_code_patterns/shared/title_normalizer.rb
+      churn: 1
+      loc: 14
+      quadrant: safe
+    - file: lib/token_optimal_code_patterns/use_cases/fetch_quotes/errors.rb
+      churn: 1
+      loc: 10
+      quadrant: safe
+    - file: lib/token_optimal_code_patterns/use_cases/fetch_quotes/interactor.rb
+      churn: 1
+      loc: 43
+      quadrant: tolerable
+    - file: lib/token_optimal_code_patterns/use_cases/fetch_quotes/internals/book_exists_query.rb
+      churn: 1
+      loc: 17
+      quadrant: safe
+    - file: lib/token_optimal_code_patterns/use_cases/fetch_quotes/internals/fetch_operation.rb
+      churn: 1
+      loc: 51
+      quadrant: tolerable
+    - file: lib/token_optimal_code_patterns/use_cases/fetch_quotes/internals/quote_fetch_gateway.rb
+      churn: 1
+      loc: 42
+      quadrant: tolerable
+    - file: lib/token_optimal_code_patterns/version.rb
+      churn: 1
+      loc: 3
+      quadrant: safe
+    - file: lib/token_optimal_code_patterns.rb
+      churn: 4
+      loc: 13
+      quadrant: fine
