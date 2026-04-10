@@ -33,32 +33,32 @@ RSpec.describe TokenOptimalCodePatterns::UseCases::FetchQuotes::Internals::Fetch
   describe "#call" do
     it "creates the book record and returns it with an id" do
       book = operation.call(title: "Meditations", ai_response: ai_response)
-      expect(book["id"]).to be_an(Integer)
-      expect(book["author"]).to eq("Marcus Aurelius")
+      expect(book.id).to be_an(Integer)
+      expect(book.author).to eq("Marcus Aurelius")
     end
 
     it "saves all quotes with correct ranks" do
       book = operation.call(title: "Meditations", ai_response: ai_response)
-      quotes = quote_repo.find_by_book_id(book["id"])
+      quotes = quote_repo.find_by_book_id(book.id)
       expect(quotes.length).to eq(2)
-      expect(quotes.map { |q| q["rank"] }).to eq([1, 2])
+      expect(quotes.map(&:rank)).to eq([1, 2])
     end
 
     it "saves labels for each quote" do
       book = operation.call(title: "Meditations", ai_response: ai_response)
-      quotes = quote_repo.find_by_book_id(book["id"])
-      labels = label_repo.find_by_quote_id(quotes.first["id"])
-      expect(labels.map { |l| l["name"] }).to contain_exactly("stoicism", "mindset")
+      quotes = quote_repo.find_by_book_id(book.id)
+      labels = label_repo.find_by_quote_id(quotes.first.id)
+      expect(labels.map(&:name)).to contain_exactly("stoicism", "mindset")
     end
 
     it "normalizes the title for normalized_title" do
       book = operation.call(title: "Meditations", ai_response: ai_response)
-      expect(book["normalized_title"]).to eq("meditations")
+      expect(book.normalized_title).to eq("meditations")
     end
 
     it "sets ISO 8601 timestamps" do
       book = operation.call(title: "Meditations", ai_response: ai_response)
-      expect(book["fetched_at"]).to match(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/)
+      expect(book.fetched_at).to match(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/)
     end
 
     it "rolls back on failure leaving no records" do

@@ -68,14 +68,14 @@ RSpec.describe TokenOptimalCodePatterns::UseCases::FetchQuotes::Interactor do
       result = described_class.call(title: "Thinking, Fast and Slow", count: 1)
       expect(result).to be_success
       expect(result.value[:quote_count]).to eq(1)
-      expect(result.value[:book]["author"]).to eq("Daniel Kahneman")
+      expect(result.value[:book].author).to eq("Daniel Kahneman")
     end
 
     it "saves the book and quotes to the database" do
       described_class.call(title: "Thinking, Fast and Slow", count: 1)
       book = book_repo.find_by_normalized_title("thinking fast and slow")
       expect(book).not_to be_nil
-      expect(quote_repo.find_by_book_id(book["id"]).length).to eq(1)
+      expect(quote_repo.find_by_book_id(book.id).length).to eq(1)
     end
 
     it "treats different casings of same title as duplicates" do

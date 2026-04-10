@@ -21,7 +21,7 @@ RSpec.describe TokenOptimalCodePatterns::Shared::Repositories::QuoteRepository d
 
   let(:attrs) do
     {
-      book_id: book["id"],
+      book_id: book.id,
       text: "You do not rise to the level of your goals.",
       context: "Habits matter more than goals.",
       rank: 1,
@@ -30,22 +30,23 @@ RSpec.describe TokenOptimalCodePatterns::Shared::Repositories::QuoteRepository d
   end
 
   describe "#save" do
-    it "returns a hash with an id" do
+    it "returns a Quote with an id" do
       result = repo.save(**attrs)
-      expect(result["id"]).to be_an(Integer)
+      expect(result).to be_a(TokenOptimalCodePatterns::Shared::Models::Quote)
+      expect(result.id).to be_an(Integer)
     end
 
     it "persists the quote fields" do
       result = repo.save(**attrs)
-      expect(result["text"]).to eq("You do not rise to the level of your goals.")
-      expect(result["rank"]).to eq(1)
+      expect(result.text).to eq("You do not rise to the level of your goals.")
+      expect(result.rank).to eq(1)
     end
   end
 
   describe "#find" do
     it "retrieves a saved quote by id" do
       saved = repo.save(**attrs)
-      expect(repo.find(saved["id"])["text"]).to eq(attrs[:text])
+      expect(repo.find(saved.id).text).to eq(attrs[:text])
     end
 
     it "returns nil for missing id" do
@@ -57,20 +58,20 @@ RSpec.describe TokenOptimalCodePatterns::Shared::Repositories::QuoteRepository d
     it "returns all quotes for a book ordered by rank" do
       repo.save(**attrs.merge(rank: 2, text: "Second quote"))
       repo.save(**attrs.merge(rank: 1, text: "First quote"))
-      results = repo.find_by_book_id(book["id"])
-      expect(results.map { |r| r["rank"] }).to eq([1, 2])
+      results = repo.find_by_book_id(book.id)
+      expect(results.map(&:rank)).to eq([1, 2])
     end
 
     it "returns empty array when book has no quotes" do
-      expect(repo.find_by_book_id(book["id"])).to be_empty
+      expect(repo.find_by_book_id(book.id)).to be_empty
     end
   end
 
   describe "#delete_by_book_id" do
     it "removes all quotes for a book" do
       repo.save(**attrs)
-      repo.delete_by_book_id(book["id"])
-      expect(repo.find_by_book_id(book["id"])).to be_empty
+      repo.delete_by_book_id(book.id)
+      expect(repo.find_by_book_id(book.id)).to be_empty
     end
   end
 end

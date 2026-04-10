@@ -34,7 +34,7 @@ module TokenOptimalCodePatterns
 
               ai_response["quotes"].each_with_index do |quote_data, index|
                 quote = @quote_repo.save(
-                  book_id: book["id"],
+                  book_id: book.id,
                   text: quote_data["text"],
                   context: quote_data["context"],
                   chapter: quote_data["chapter"],
@@ -44,7 +44,7 @@ module TokenOptimalCodePatterns
                 )
 
                 Array(quote_data["labels"]).each do |label_name|
-                  @label_repo.save(quote_id: quote["id"], name: label_name)
+                  @label_repo.save(quote_id: quote.id, name: label_name)
                 end
               end
 

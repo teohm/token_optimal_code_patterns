@@ -20,44 +20,44 @@ RSpec.describe TokenOptimalCodePatterns::Shared::Repositories::LabelRepository d
       fetched_at: "2026-04-10T00:00:00Z", created_at: "2026-04-10T00:00:00Z"
     )
     quote_repo.save(
-      book_id: book["id"], text: "You have power over your mind.",
+      book_id: book.id, text: "You have power over your mind.",
       context: "Stoic philosophy.", rank: 1, created_at: "2026-04-10T00:00:00Z"
     )
   end
 
   describe "#save" do
     it "saves a label for a quote" do
-      repo.save(quote_id: quote["id"], name: "stoicism")
-      labels = repo.find_by_quote_id(quote["id"])
-      expect(labels.map { |l| l["name"] }).to include("stoicism")
+      repo.save(quote_id: quote.id, name: "stoicism")
+      labels = repo.find_by_quote_id(quote.id)
+      expect(labels.map(&:name)).to include("stoicism")
     end
 
     it "silently ignores duplicate labels" do
-      repo.save(quote_id: quote["id"], name: "stoicism")
-      expect { repo.save(quote_id: quote["id"], name: "stoicism") }.not_to raise_error
-      labels = repo.find_by_quote_id(quote["id"])
+      repo.save(quote_id: quote.id, name: "stoicism")
+      expect { repo.save(quote_id: quote.id, name: "stoicism") }.not_to raise_error
+      labels = repo.find_by_quote_id(quote.id)
       expect(labels.count).to eq(1)
     end
   end
 
   describe "#find_by_quote_id" do
     it "returns all labels for a quote" do
-      repo.save(quote_id: quote["id"], name: "stoicism")
-      repo.save(quote_id: quote["id"], name: "mindset")
-      labels = repo.find_by_quote_id(quote["id"])
-      expect(labels.map { |l| l["name"] }).to contain_exactly("stoicism", "mindset")
+      repo.save(quote_id: quote.id, name: "stoicism")
+      repo.save(quote_id: quote.id, name: "mindset")
+      labels = repo.find_by_quote_id(quote.id)
+      expect(labels.map(&:name)).to contain_exactly("stoicism", "mindset")
     end
 
     it "returns empty array when quote has no labels" do
-      expect(repo.find_by_quote_id(quote["id"])).to be_empty
+      expect(repo.find_by_quote_id(quote.id)).to be_empty
     end
   end
 
   describe "#delete_by_quote_id" do
     it "removes all labels for a quote" do
-      repo.save(quote_id: quote["id"], name: "stoicism")
-      repo.delete_by_quote_id(quote["id"])
-      expect(repo.find_by_quote_id(quote["id"])).to be_empty
+      repo.save(quote_id: quote.id, name: "stoicism")
+      repo.delete_by_quote_id(quote.id)
+      expect(repo.find_by_quote_id(quote.id)).to be_empty
     end
   end
 end

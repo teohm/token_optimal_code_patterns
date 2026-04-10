@@ -25,24 +25,25 @@ RSpec.describe TokenOptimalCodePatterns::Shared::Repositories::BookRepository do
   end
 
   describe "#save" do
-    it "returns a hash with an id" do
+    it "returns a Book with an id" do
       result = repo.save(**attrs)
-      expect(result["id"]).to be_an(Integer)
+      expect(result).to be_a(TokenOptimalCodePatterns::Shared::Models::Book)
+      expect(result.id).to be_an(Integer)
     end
 
     it "persists all fields" do
       result = repo.save(**attrs)
-      expect(result["title"]).to eq("Thinking, Fast and Slow")
-      expect(result["author"]).to eq("Daniel Kahneman")
-      expect(result["published_year"]).to eq(2011)
+      expect(result.title).to eq("Thinking, Fast and Slow")
+      expect(result.author).to eq("Daniel Kahneman")
+      expect(result.published_year).to eq(2011)
     end
   end
 
   describe "#find" do
     it "retrieves a saved record by id" do
       saved = repo.save(**attrs)
-      found = repo.find(saved["id"])
-      expect(found["normalized_title"]).to eq("thinking fast and slow")
+      found = repo.find(saved.id)
+      expect(found.normalized_title).to eq("thinking fast and slow")
     end
 
     it "returns nil for a missing id" do
@@ -54,7 +55,7 @@ RSpec.describe TokenOptimalCodePatterns::Shared::Repositories::BookRepository do
     it "retrieves a saved record by normalized title" do
       repo.save(**attrs)
       found = repo.find_by_normalized_title("thinking fast and slow")
-      expect(found["title"]).to eq("Thinking, Fast and Slow")
+      expect(found.title).to eq("Thinking, Fast and Slow")
     end
 
     it "returns nil when not found" do
@@ -65,8 +66,8 @@ RSpec.describe TokenOptimalCodePatterns::Shared::Repositories::BookRepository do
   describe "#delete" do
     it "removes the record" do
       saved = repo.save(**attrs)
-      repo.delete(saved["id"])
-      expect(repo.find(saved["id"])).to be_nil
+      repo.delete(saved.id)
+      expect(repo.find(saved.id)).to be_nil
     end
   end
 
