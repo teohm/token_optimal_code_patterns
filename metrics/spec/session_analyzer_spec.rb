@@ -113,7 +113,7 @@ RSpec.describe Metrics::SessionAnalyzer do
       expect(result[:files_read]).to eq(["/path/a.rb"])
     end
 
-    it "sums cache tokens" do
+    it "sums cache tokens and computes effective_input_tokens" do
       write_jsonl("session-1.jsonl", [
         assistant_message(session_id: "s1", branch: "feature/foo", input_tokens: 10, output_tokens: 5, cache_read: 100, cache_creation: 50),
         assistant_message(session_id: "s1", branch: "feature/foo", input_tokens: 10, output_tokens: 5, cache_read: 200, cache_creation: 30)
@@ -123,6 +123,7 @@ RSpec.describe Metrics::SessionAnalyzer do
 
       expect(result[:cache_read_input_tokens]).to eq(300)
       expect(result[:cache_creation_input_tokens]).to eq(80)
+      expect(result[:effective_input_tokens]).to eq(100) # 20 input + 80 cache_creation
     end
 
     it "ignores non-assistant message types" do

@@ -6,6 +6,7 @@
   sessions:
   - id: e99d3087-70d4-4fc5-be56-fca9293b9dab
   tokens:
+    effective_input: 1354
     input: 5
     output: 714
     cache_read: 662774
@@ -69,6 +70,7 @@
   sessions:
   - id: 48da70c2-1a29-4ac8-b719-46fbf2cb7bc0
   tokens:
+    effective_input: 20793
     input: 32
     output: 14699
     cache_read: 2243547
@@ -150,6 +152,7 @@
   sessions:
   - id: 48da70c2-1a29-4ac8-b719-46fbf2cb7bc0
   tokens:
+    effective_input: 23275
     input: 30
     output: 10611
     cache_read: 2654917
@@ -248,6 +251,7 @@
   sessions:
   - id: '09a1d4c8-3f8f-4646-9ed5-cc2414afe43f'
   tokens:
+    effective_input: 63472
     input: 74
     output: 23571
     cache_read: 5042536
@@ -386,6 +390,7 @@
   sessions:
   - id: '09a1d4c8-3f8f-4646-9ed5-cc2414afe43f'
   tokens:
+    effective_input: 8923
     input: 16
     output: 5032
     cache_read: 1246257
@@ -505,6 +510,7 @@
   sessions:
   - id: 406ca226-3370-4a8a-a21a-6b0ef816f002
   tokens:
+    effective_input: 25885
     input: 31
     output: 17602
     cache_read: 3980668

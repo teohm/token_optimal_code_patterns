@@ -38,6 +38,7 @@ entry = {
 if has_sessions
   entry[:sessions] = session[:sessions].map { |id| { id: id } }
   entry[:tokens] = {
+    effective_input: session[:effective_input_tokens],
     input: session[:input_tokens],
     output: session[:output_tokens],
     cache_read: session[:cache_read_input_tokens],
@@ -61,7 +62,7 @@ entry[:churn_complexity] = {
 recorded = Metrics::MeasurementRecorder.record(entry)
 
 puts "Recorded measurement for branch: #{branch}"
-puts "  Tokens: #{has_sessions ? "#{session[:input_tokens]} in / #{session[:output_tokens]} out" : 'N/A (no sessions)'}"
+puts "  Tokens: #{has_sessions ? "#{session[:effective_input_tokens]} effective_in (#{session[:input_tokens]} raw + #{session[:cache_creation_input_tokens]} cache_creation) / #{session[:output_tokens]} out" : 'N/A (no sessions)'}"
 puts "  CAF: #{caf_data[:caf]}"
 puts "  CMD: #{cmd_data.map { |m, c| "#{m}=#{c}" }.join(', ')}"
 puts "  Churn/Complexity: #{churn_data[:summary][:refactor]} refactor"

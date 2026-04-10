@@ -19,12 +19,15 @@ module Metrics
 
     def analyze
       messages = matching_messages
+      input = sum_field(messages, "input_tokens")
+      cache_creation = sum_field(messages, "cache_creation_input_tokens")
       {
         sessions: session_ids(messages),
-        input_tokens: sum_field(messages, "input_tokens"),
+        input_tokens: input,
         output_tokens: sum_field(messages, "output_tokens"),
         cache_read_input_tokens: sum_field(messages, "cache_read_input_tokens"),
-        cache_creation_input_tokens: sum_field(messages, "cache_creation_input_tokens"),
+        cache_creation_input_tokens: cache_creation,
+        effective_input_tokens: input + cache_creation,
         files_read: extract_files_read(messages)
       }
     end
