@@ -29,6 +29,12 @@ module TokenOptimalCodePatterns
             end
 
             if label
+              # Subquery pattern — do NOT use `WHERE labels.name = ?` on the outer JOIN.
+              # Filtering on the outer JOIN restricts which rows GROUP_CONCAT sees, so a
+              # quote tagged ["resilience", "leadership"] filtered by "resilience" would
+              # return `labels: ["resilience"]` instead of the full list. The subquery
+              # restricts *which quotes* are returned while the outer JOIN still aggregates
+              # all of each returned quote's labels.
               conditions << "quotes.id IN (SELECT quote_id FROM labels WHERE name = ?)"
               params << label
             end

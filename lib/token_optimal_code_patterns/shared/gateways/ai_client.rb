@@ -13,6 +13,10 @@ module TokenOptimalCodePatterns
         ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
         ANTHROPIC_MODEL = "claude-sonnet-4-20250514"
 
+        # Default backend is :ollama (local, free). There is NO auto-detection from
+        # ENV["ANTHROPIC_API_KEY"] — using the Anthropic backend requires explicit
+        # `backend: :anthropic`. This is intentional: zero risk of accidental API charges
+        # during development or test runs.
         def initialize(backend: :ollama)
           @backend = backend
         end

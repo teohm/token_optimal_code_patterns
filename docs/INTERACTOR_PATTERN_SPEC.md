@@ -663,6 +663,50 @@ require_relative "token_optimal_code_patterns/shared/base_interactor"
 
 ---
 
+## Known Patterns & Gotchas
+
+Non-obvious decisions and traps that have been discovered during implementation. New contributors (and new AI sessions) should read this section before modifying query or test code.
+
+### GROUP_CONCAT + label filter: use a subquery, not a WHERE clause
+
+When a query (a) JOINs the `labels` table to build a `GROUP_CONCAT(labels.name)` aggregate AND (b) needs to filter to only rows that have a specific label, use a **subquery** for the filter — not a `WHERE` on the outer JOIN.
+
+```sql
+-- Correct: subquery restricts which quotes to return; outer JOIN still sees all their labels
+WHERE quotes.id IN (SELECT quote_id FROM labels WHERE name = ?)
+
+-- Wrong: filtering on the outer JOIN restricts what GROUP_CONCAT sees
+WHERE labels.name = ?
+```
+
+**Why it matters:** Filtering with `WHERE labels.name = ?` on the outer JOIN means `GROUP_CONCAT` only sees the matching label rows. A quote tagged `["resilience", "leadership"]` filtered by "resilience" would return `labels: ["resilience"]` instead of the full list — silently dropping data.
+
+This pattern is applied in `ViewQuotes::Internals::QuoteQuery` and must be repeated in any future query that combines `GROUP_CONCAT(labels.name)` with label filtering: UC4 `SearchQuotes`, UC6 `PickDailyQuote`.
+
+### Query result models: `labels` is `Array<String>`, not `Array<Label>`
+
+`Shared::Models::QuoteWithLabels#labels` returns `Array<String>` (e.g. `["resilience", "cognition"]`), not `Array<Shared::Models::Label>`.
+
+This is intentional. `QuoteQuery` and other read-side queries use `GROUP_CONCAT` to aggregate all label names into a single SQL column. `QuoteWithLabels.from_row` splits this string: `row["labels"].split(",")`. One row, no N+1 lookups.
+
+The write-side (`LabelRepository#find_by_quote_id`) returns `Array<Label>` objects, but query models bypass repositories entirely — they are CQRS read models optimised for the read shape, not for symmetry with write-side objects.
+
+**Practical rule:** In specs, assert `q.labels.include?("resilience")`, not `q.labels.map(&:name).include?(...)`. The same pattern applies to any future query model that aggregates labels via `GROUP_CONCAT`.
+
+### Test seam: interactors instantiate internals directly (known limitation)
+
+Interactors construct their internals with direct `Internals::X.new` calls inside `#call`. There is no built-in injection point. The current workaround in both unit and feature specs is a class-level stub:
+
+```ruby
+allow(Internals::QuoteFetchGateway).to receive(:new).and_return(gateway_with_stubbed_client)
+```
+
+This works but couples specs to the instantiation mechanism rather than the collaboration contract. A dedicated follow-up branch (`step-6e/interactor-seam`) will evaluate cleaner seam options (default-arg injection, a `Collaborators` value object, etc.).
+
+**Until then:** follow the pattern established in `fetch_quotes/interactor_spec.rb` and `spec/features/support/feature_helper.rb`. For feature specs, only stub `QuoteFetchGateway` — `BookExistsQuery`, `FetchOperation`, and all read-side internals should run for real against the in-memory DB.
+
+---
+
 ## Known Gaps — Future Considerations
 
 The following scenarios are not yet covered by this spec. They will be addressed as they become relevant during implementation.
