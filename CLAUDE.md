@@ -79,49 +79,18 @@ When planning any new feature branch, explicitly address:
 
 ### Feature Testing
 
-Every use case branch must include a feature spec in `spec/features/<use_case>_spec.rb`. This is part of the branch's definition of done — not an optional add-on.
+Every UC branch includes a `spec/features/<use_case>_spec.rb` as part of its definition of done.
 
-**Purpose**: `spec/features/` is the automated proof that the architecture's core claim holds — every CLI usage example in `docs/DOMAIN_DESIGN.md` is reachable purely through public Interactors with no access to use-case internals.
+**Why**: This is the automated proof that the architecture's core claim holds — every CLI usage example in `docs/DOMAIN_DESIGN.md` is reachable purely through public Interactors with no access to internals.
 
-**What to cover**: One scenario per CLI example in `docs/DOMAIN_DESIGN.md` for the UC, plus one scenario per named domain error. Check the UC's section in the doc — the CLI examples and error list are the checklist.
+**Principles**:
+- Cover every CLI example and named error in the UC's `DOMAIN_DESIGN.md` section
+- Public interactors only — `grep -r "internals" spec/features/` must return zero matches
+- Assert return-value content, not just success/failure status
+- Each scenario carries a leading comment with the literal CLI command it represents
+- Only `AiClient#complete` is stubbed; everything else runs for real
 
-**How to write a feature spec**:
-
-1. Require only the public interactor — never anything under `internals/`:
-   ```ruby
-   require "token_optimal_code_patterns/use_cases/fetch_quotes/interactor"
-   # NOT: require ".../internals/quote_fetch_gateway"
-   ```
-
-2. Add a leading comment to each `it` block with the literal CLI command it represents:
-   ```ruby
-   # quote fetch "Thinking, Fast and Slow" --count 7
-   it "fetches and caches quotes for an English book" do ...
-   ```
-
-3. Use the helpers from `spec/features/support/feature_helper.rb` (auto-loaded):
-   - `stub_ai_client_response(hash)` — stubs only `AiClient#complete`; the gateway itself runs for real
-   - `default_ai_response(title:, count:, language:)` — sensible base response to override
-   - `seed_book(title:, genre:, language:)` — insert a book directly via repo (for read-UC setup)
-   - `seed_quote(book_id:, rank:, labels:)` — insert a quote directly via repo
-
-4. Assert return-value **content**, not just status. `expect(result).to be_success` alone is a smoke test, not a feature test:
-   ```ruby
-   expect(result.value[:quote_count]).to eq(7)       # good
-   expect(result.value.map(&:rank)).to eq([1, 2])    # good
-   expect(result).to be_success                       # not enough on its own
-   ```
-
-5. Seed strategy — pick the one that matches what's actually under test:
-   - **Direct repo seeding** (`seed_book`, `seed_quote`) for read UCs (ViewQuotes, ListBooks, SearchQuotes, PickDailyQuote) — the fetch path is irrelevant to what's under test
-   - **Public interactor round-trip** for scenarios that prove interactor-level behaviour (e.g. `BookAlreadyFetched` — call FetchQuotes twice; seeding via repo would bypass the check)
-
-**Architectural guard** — run before merging:
-```bash
-grep -r "internals" spec/features/   # must return zero matches
-```
-
-**What is and isn't stubbed**: Only `AiClient#complete` is stubbed. Everything else — internals, repositories, SQLite transactions — runs for real against an in-memory DB. This is what makes these feature tests, not unit tests.
+See `spec/features/support/feature_helper.rb` and existing specs for helpers and examples.
 
 ### Conventions
 - Ruby 3.4.7 (via asdf, see .tool-versions)
