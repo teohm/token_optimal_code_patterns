@@ -64,6 +64,7 @@ When planning any new feature branch, explicitly address:
 - **Cost implications**: Does the implementation incur real API costs? Default to free/local alternatives (Ollama over Anthropic).
 - **Scope boundaries**: Is there a CLI layer, presentation concern, or delivery mechanism involved? If so, is it in scope?
 - **Refactoring opportunities**: What shared patterns or boilerplate have accumulated that this branch can clean up?
+- **Feature scenarios**: Does this UC have at least one happy-path and one error scenario in `spec/features/` matching the CLI examples in `docs/DOMAIN_DESIGN.md`?
 
 ### Conventions
 - Ruby 3.4.7 (via asdf, see .tool-versions)
