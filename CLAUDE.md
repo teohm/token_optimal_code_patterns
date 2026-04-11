@@ -4,10 +4,13 @@
 A Ruby gem demonstrating that modularized interactor patterns are token-optimal for AI-assisted development — requiring fewer tokens to comprehend and modify, while maintaining high cohesion and low coupling.
 
 ## Current Status
-- **Phase**: Step 6 — Remaining use cases (up next)
+- **Phase**: Step 6 — Remaining use cases (UC4, UC6, UC5 up next)
 - **Domain**: QuoteKeeper CLI — book quote extractor with AI gateway + SQLite cache
 - **Metrics tooling**: Complete and automated via post-merge hook
 - **UC1 FetchQuotes**: Complete (step-5a infra + step-5b use case)
+- **UC2 ListBooks**: Complete (step-6b/list-books)
+- **UC3 ViewQuotes**: Complete (step-6c/view-quotes)
+- **Feature test suite**: Complete — 13 scenarios covering UC1/2/3 CLI examples and domain errors (step-6d/feature-tests)
 
 ## Key Metrics
 - **Input Tokens**: Primary metric — actual tokens consumed from Claude Code session data. Lower = better.

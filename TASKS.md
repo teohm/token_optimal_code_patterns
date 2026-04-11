@@ -6,7 +6,7 @@ Branch: step-6c/view-quotes
 ### Up Next
 - [x] UC2: ListBooks — filtered book list with quote count aggregation (Step 6, branch: step-6b/list-books)
 - [x] UC3: ViewQuotes — filtered quotes for a single book (Step 6, branch: step-6c/view-quotes)
-- [ ] Feature test scaffolding + UC1/2/3 scenarios (Step 6, branch: step-6d/feature-tests)
+- [x] Feature test scaffolding + UC1/2/3 scenarios (Step 6, branch: step-6d/feature-tests)
 - [ ] UC4: SearchQuotes — cross-book text + label search (Step 6, includes feature scenarios)
 - [ ] UC6: PickDailyQuote — date-seeded random quote with label filter (Step 6, includes feature scenarios)
 - [ ] UC5: RefreshQuotes — delete + re-fetch via FetchQuotes::Interactor (Step 6, includes feature scenarios)
