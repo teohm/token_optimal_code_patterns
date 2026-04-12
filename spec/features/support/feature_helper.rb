@@ -71,10 +71,10 @@ module FeatureHelpers
     )
   end
 
-  def seed_quote(book_id:, rank:, text: "Quote #{rank}", context: "Context.", labels: [])
+  def seed_quote(book_id:, rank:, text: "Quote #{rank}", context: "Context.", labels: [], created_at: "2026-04-11T00:00:00Z")
     quote = quote_repo.save(
       book_id: book_id, text: text, context: context,
-      rank: rank, created_at: "2026-04-11T00:00:00Z"
+      rank: rank, created_at: created_at
     )
     labels.each { |name| label_repo.save(quote_id: quote.id, name: name) }
     quote
