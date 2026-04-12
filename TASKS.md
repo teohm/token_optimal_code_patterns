@@ -4,15 +4,15 @@
 Branch: (none — on main)
 
 ### Up Next
-- [x] UC2: ListBooks — filtered book list with quote count aggregation (Step 6, branch: step-6b/list-books)
-- [x] UC3: ViewQuotes — filtered quotes for a single book (Step 6, branch: step-6c/view-quotes)
-- [x] Feature test scaffolding + UC1/2/3 scenarios (Step 6, branch: step-6d/feature-tests)
-- [x] UC4: SearchQuotes — cross-book text + label search (Step 6, branch: feature/search-quotes)
 - [ ] UC6: PickDailyQuote — date-seeded random quote with label filter (Step 6, branch: feature/pick-daily-quote)
 - [ ] UC5: RefreshQuotes — delete + re-fetch via FetchQuotes::Interactor (Step 6, branch: feature/refresh-quotes)
 - [ ] Design and implement a collaborator injection seam for interactors (Step 6 follow-up, branch: feature/interactor-seam)
 
 ### Completed
+- [x] UC4: SearchQuotes — cross-book text + label search (Step 6, branch: feature/search-quotes)
+- [x] Feature test scaffolding + UC1/2/3/4 scenarios (Step 6, branch: feature/feature-tests)
+- [x] UC3: ViewQuotes — filtered quotes for a single book (Step 6, branch: feature/view-quotes)
+- [x] UC2: ListBooks — filtered book list with quote count aggregation (Step 6, branch: feature/list-books)
 - [x] Introduce shared domain models (Data.define) + retrofit UC1 and shared repos to return Data objects (Step 6, branch: step-6a/shared-models)
 - [x] Implement shared infrastructure: Database, TitleNormalizer, repos, AiClient (Step 5, branch: step-5a/shared-infrastructure)
 - [x] Implement UC1 FetchQuotes: interactor, errors, BookExistsQuery, QuoteFetchGateway, FetchOperation (Step 5, branch: step-5b/fetch-quotes)
