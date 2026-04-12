@@ -1,16 +1,16 @@
 # Tasks
 
 ## Current Phase: Step 6 — Remaining Use Cases
-Branch: step-6e/search-quotes
+Branch: (none — on main)
 
 ### Up Next
 - [x] UC2: ListBooks — filtered book list with quote count aggregation (Step 6, branch: step-6b/list-books)
 - [x] UC3: ViewQuotes — filtered quotes for a single book (Step 6, branch: step-6c/view-quotes)
 - [x] Feature test scaffolding + UC1/2/3 scenarios (Step 6, branch: step-6d/feature-tests)
-- [ ] UC4: SearchQuotes — cross-book text + label search (Step 6, branch: step-6e/search-quotes)
-- [ ] UC6: PickDailyQuote — date-seeded random quote with label filter (Step 6, branch: step-6f/pick-daily-quote)
-- [ ] UC5: RefreshQuotes — delete + re-fetch via FetchQuotes::Interactor (Step 6, branch: step-6g/refresh-quotes)
-- [ ] Design and implement a collaborator injection seam for interactors (Step 6 follow-up, branch: step-6h/interactor-seam)
+- [x] UC4: SearchQuotes — cross-book text + label search (Step 6, branch: feature/search-quotes)
+- [ ] UC6: PickDailyQuote — date-seeded random quote with label filter (Step 6, branch: feature/pick-daily-quote)
+- [ ] UC5: RefreshQuotes — delete + re-fetch via FetchQuotes::Interactor (Step 6, branch: feature/refresh-quotes)
+- [ ] Design and implement a collaborator injection seam for interactors (Step 6 follow-up, branch: feature/interactor-seam)
 
 ### Completed
 - [x] Introduce shared domain models (Data.define) + retrofit UC1 and shared repos to return Data objects (Step 6, branch: step-6a/shared-models)
