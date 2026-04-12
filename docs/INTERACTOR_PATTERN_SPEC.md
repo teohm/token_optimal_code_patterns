@@ -701,7 +701,7 @@ Interactors construct their internals with direct `Internals::X.new` calls insid
 allow(Internals::QuoteFetchGateway).to receive(:new).and_return(gateway_with_stubbed_client)
 ```
 
-This works but couples specs to the instantiation mechanism rather than the collaboration contract. A dedicated follow-up branch (`step-6e/interactor-seam`) will evaluate cleaner seam options (default-arg injection, a `Collaborators` value object, etc.).
+This works but couples specs to the instantiation mechanism rather than the collaboration contract. A dedicated follow-up branch (`step-6h/interactor-seam`) will evaluate cleaner seam options (default-arg injection, a `Collaborators` value object, etc.).
 
 **Until then:** follow the pattern established in `fetch_quotes/interactor_spec.rb` and `spec/features/support/feature_helper.rb`. For feature specs, only stub `QuoteFetchGateway` — `BookExistsQuery`, `FetchOperation`, and all read-side internals should run for real against the in-memory DB.
 
